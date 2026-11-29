@@ -1,8 +1,8 @@
+
 // var ambiente_processo = 'producao';
 var ambiente_processo = 'desenvolvimento';
 
 var caminho_env = ambiente_processo === 'producao' ? '.env' : '.env.dev';
- 
 
 require("dotenv").config({ path: caminho_env });
 
@@ -23,7 +23,11 @@ var empresasRouter = require("./src/routes/empresas");
 var maquinaRounter = require("./src/routes/maquina");
 var ccoRouter = require("./src/routes/cco");
 var visaoGeralRouter = require("./src/routes/visaoGeral");
+
 var pedroDashRouter = require("./src/routes/pedroDashRoutes");
+var configuracaoRouter = require("./src/routes/configuracao");
+var historicoRouter = require("./src/routes/historico");
+var redeRouter = require("./src/routes/rede");
 
 app.use(express.json());
 app.use(express.urlencoded({ extended: false }));
@@ -40,21 +44,31 @@ app.use("/empresas", empresasRouter);
 app.use("/maquina", maquinaRounter);
 app.use("/cco", ccoRouter);
 app.use("/visaoGeral", visaoGeralRouter);
+
 app.use("/pedroDash", pedroDashRouter);
+app.use("/configuracao", configuracaoRouter);
+app.use("/historico", historicoRouter);
+app.use("/rede", redeRouter);
 
 app.listen(PORTA_APP, function () {
     console.log(`
-    ##   ##  ######   #####             ####       ##     ######     ##              ##  ##    ####    ######  
-    ##   ##  ##       ##  ##            ## ##     ####      ##      ####             ##  ##     ##         ##  
-    ##   ##  ##       ##  ##            ##  ##   ##  ##     ##     ##  ##            ##  ##     ##        ##   
-    ## # ##  ####     #####    ######   ##  ##   ######     ##     ######   ######   ##  ##     ##       ##    
-    #######  ##       ##  ##            ##  ##   ##  ##     ##     ##  ##            ##  ##     ##      ##     
-    ### ###  ##       ##  ##            ## ##    ##  ##     ##     ##  ##             ####      ##     ##      
-    ##   ##  ######   #####             ####     ##  ##     ##     ##  ##              ##      ####    ######  
-    \n\n\n                                                                                                 
-    Servidor do seu site já está rodando! Acesse o caminho a seguir para visualizar .: http://localhost:${PORTA_APP} :. \n\n
-    Você está rodando sua aplicação em ambiente de .:${process.env.AMBIENTE_PROCESSO}:. \n\n
-    \tSe .:desenvolvimento:. você está se conectando ao banco local. \n
-    \tSe .:producao:. você está se conectando ao banco remoto. \n\n
-    \t\tPara alterar o ambiente, comente ou descomente as linhas 1 ou 2 no arquivo 'app.js'\n\n`);
+    ##   ##  ######   #####             ####       ##     ######     ##              ##  ##    ####    ######
+    ##   ##  ##       ##  ##            ## ##     ####      ##      ####             ##  ##     ##         ##
+    ##   ##  ##       ##  ##            ##  ##   ##  ##     ##     ##  ##            ##  ##     ##        ##
+    ## # ##  ####     #####    ######   ##  ##   ######     ##     ######   ######   ##  ##     ##       ##
+    #######  ##       ##  ##            ##  ##   ##  ##     ##     ##  ##            ##  ##     ##      ##
+    ### ###  ##       ##  ##            ## ##    ##  ##     ##     ##  ##             ####      ##     ##
+    ##   ##  ######   #####             ####     ##  ##     ##     ##  ##              ##      ####    ######
+
+    \n\n\n
+    Servidor do seu site já está rodando! Acesse o caminho a seguir para visualizar .: http://localhost:${PORTA_APP} :.
+
+    Você está rodando sua aplicação em ambiente de .:${process.env.AMBIENTE_PROCESSO}:.
+
+    \tSe .:desenvolvimento:. você está se conectando ao banco local.
+    \tSe .:producao:. você está se conectando ao banco remoto.
+
+    \t\tPara alterar o ambiente, comente ou descomente as linhas 1 ou 2 no arquivo 'app.js'
+
+    `);
 });
