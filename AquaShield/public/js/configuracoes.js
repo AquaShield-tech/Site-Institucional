@@ -17,9 +17,6 @@ function carregarConfiguracoes() {
     document.getElementById("rede_atencao").value = PADROES.rede.atencao;
     document.getElementById("rede_critico").value = PADROES.rede.critico;
 
-    document.getElementById("auto-update").checked = sessionStorage.AUTO_UPDATE !== "false";
-    document.getElementById("intervalo").value = sessionStorage.INTERVALO_ATUALIZACAO || 5;
-
     if (!idEmpresa) {
         return;
     }
@@ -35,13 +32,21 @@ function carregarConfiguracoes() {
                 resposta.json().then(function (atuais) {
                     for (var i = 0; i < atuais.length; i++) {
                         var item = atuais[i];
-                        var valor = Number(item.limite_atencao);
+                        var valorAtencao = Number(item.limite_atencao);
+                        var valorCritico = Number(item.limite_critico);
 
-                        if (valor > 0) {
-                            if (item.fk_tipo == 1) document.getElementById("cpu_atencao").value = valor;
-                            if (item.fk_tipo == 2) document.getElementById("ram_atencao").value = valor;
-                            if (item.fk_tipo == 3) document.getElementById("disco_atencao").value = valor;
-                            if (item.fk_tipo == 4) document.getElementById("rede_atencao").value = valor;
+                        if (valorAtencao > 0) {
+                            if (item.fk_tipo == 1) document.getElementById("cpu_atencao").value = valorAtencao;
+                            if (item.fk_tipo == 2) document.getElementById("ram_atencao").value = valorAtencao;
+                            if (item.fk_tipo == 3) document.getElementById("disco_atencao").value = valorAtencao;
+                            if (item.fk_tipo == 4) document.getElementById("rede_atencao").value = valorAtencao;
+                        }
+
+                        if (valorCritico > 0) {
+                            if (item.fk_tipo == 1) document.getElementById("cpu_critico").value = valorCritico;
+                            if (item.fk_tipo == 2) document.getElementById("ram_critico").value = valorCritico;
+                            if (item.fk_tipo == 3) document.getElementById("disco_critico").value = valorCritico;
+                            if (item.fk_tipo == 4) document.getElementById("rede_critico").value = valorCritico;
                         }
                     }
                 });
@@ -68,14 +73,6 @@ function aplicarConfiguracoes() {
     var redeAtencao = Number(document.getElementById("rede_atencao").value);
     var redeCritico = Number(document.getElementById("rede_critico").value);
 
-    var autoUpdate = document.getElementById("auto-update").checked;
-    var intervalo = Number(document.getElementById("intervalo").value);
-
-    if (intervalo <= 0) {
-        exibirToast("O intervalo de atualização deve ser maior que 0 segundos.", "alerta");
-        return;
-    }
-
     if (
         cpuAtencao <= 0 || cpuCritico <= cpuAtencao ||
         ramAtencao <= 0 || ramCritico <= ramAtencao ||
@@ -85,9 +82,6 @@ function aplicarConfiguracoes() {
         exibirToast("Verifique os valores: todos devem ser > 0 e o Crítico deve ser maior que Atenção.", "alerta");
         return;
     }
-
-    sessionStorage.AUTO_UPDATE = autoUpdate;
-    sessionStorage.INTERVALO_ATUALIZACAO = intervalo;
 
     fetch(`/configuracao/aplicar/${idEmpresa}`, {
         method: "POST",
