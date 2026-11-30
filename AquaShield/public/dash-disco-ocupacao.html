@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AquaShield | Ocupação</title>
+
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <link rel="stylesheet" href="./css/dash-disco-tds.css">
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="./js/sessao.js" defer></script>
+    <script src="./js/teste-ocupacao.js" defer></script>
+    <script src="./js/dashboard-avisos.js" defer></script>
+</head>
+
+<body onload="validarSessao()">
+
+    <input type="checkbox" id="control-menu">
+
+    <nav class="sidebar">
+        <label for="control-menu" class="btn-menu">
+            <i class="bi bi-list"></i>
+        </label>
+
+        <div class="menu_icones">
+            <ul>
+                <li>
+                    <a href="inicio.html">
+                        <i class="bi bi-house"></i>
+                        <span>Início</span>
+                    </a>
+                </li>
+
+                <li>
+                    <a href="dash_principal.html">
+                        <i class="bi bi-grid"></i>
+                        <span>Visão geral</span>
+                    </a>
+                </li>
+
+                <li class="ativo">
+                    <a href="dash-disco-ocupacao.html">
+                        <i class="bi bi-grid"></i>
+                        <span>Dashboard Disco</span>
+                    </a>
+                </li>
+
+                <li>
+                    <a href="maquinas.html">
+                        <i class="bi bi-display"></i>
+                        <span>Máquinas</span>
+                    </a>
+                </li>
+
+                <li>
+                    <a href="suporte.html">
+                        <i class="bi bi-question-circle"></i>
+                        <span>Suporte</span>
+                    </a>
+                </li>
+
+                <li class="somente-gestor">
+                    <a href="funcionario.html">
+                        <i class="bi bi-person-plus"></i>
+                        <span>Cadastro de funcionario</span>
+                    </a>
+                </li>
+
+                <li class="somente-gestor">
+                    <a href="cadastro_cco.html">
+                        <i class="bi bi-building-add"></i>
+                        <span>Cadastro de CCO</span>
+                    </a>
+                </li>
+
+                <li>
+                    <a href="historico.html">
+                        <i class="bi bi-clock-history"></i>
+                        <span>Histórico</span>
+                    </a>
+                </li>
+
+                <li class="somente-gestor">
+                    <a href="configuracoes.html">
+                        <i class="bi bi-gear"></i>
+                        <span>Configurações</span>
+                    </a>
+                </li>
+
+                <li class="item-sair">
+                    <a href="#" onclick="deslogar()">
+                        <i class="bi bi-box-arrow-left"></i>
+                        <span>Sair da Conta</span>
+                    </a>
+                </li>
+            </ul>
+        </div>
+    </nav>
+
+    <div class="area-direita">
+
+        <header class="header">
+            <div class="logo">
+                <img src="assets/icon/LOGO .svg" alt="AquaShield">
+            </div>
+
+            <div class="usuario">
+                <strong id="b_usuario">Nome</strong>
+                <span id="b_cargo">Cargo</span>
+            </div>
+        </header>
+
+        <main class="area-monitoramento main-area">
+
+            <section class="content">
+
+                <div class="page-heading">
+                    <div>
+                        <h1>Ocupação do armazenamento</h1>
+
+                        <p class="page-description">
+                            Acompanhe a utilização e a evolução do espaço em disco.
+                        </p>
+                    </div>
+                </div>
+
+                <nav class="view-tabs" aria-label="Tipo de monitoramento">
+
+                    <a class="tab-button active tab-link"
+                       href="dash-disco-ocupacao.html"
+                       aria-current="page">
+                        Ocupação
+                    </a>
+
+                    <a class="tab-button tab-link"
+                       href="dash-disco-saude.html">
+                        Saúde
+                    </a>
+
+                </nav>
+
+                <section class="view-panel active" id="viewOcupacao">
+
+                    <!-- KPIs -->
+
+                    <div class="kpi-grid occupancy-grid">
+
+                        <article class="kpi-card">
+                            <div class="kpi-icon">💽</div>
+
+                            <div class="kpi-copy">
+                                <span class="kpi-label">
+                                    Espaço utilizado
+                                </span>
+
+                                <strong class="kpi-value" id="usedValue">
+                                    --
+                                </strong>
+
+                                <span class="kpi-detail" id="usedDetail">
+                                    Em todos os volumes monitorados
+                                </span>
+                            </div>
+
+                            <span class="kpi-status" id="usedStatus">--</span>
+                        </article>
+
+                        <article class="kpi-card">
+                            <div class="kpi-icon">💾</div>
+
+                            <div class="kpi-copy">
+                                <span class="kpi-label">
+                                    Espaço livre
+                                </span>
+
+                                <strong class="kpi-value" id="freeValue">
+                                    --
+                                </strong>
+
+                                <span class="kpi-detail" id="freeDetail">
+                                    Disponível para utilização
+                                </span>
+                            </div>
+
+                            <span class="kpi-status" id="freeStatus">--</span>
+                        </article>
+
+                        <article class="kpi-card">
+                            <div class="kpi-icon">📊</div>
+
+                            <div class="kpi-copy">
+                                <span class="kpi-label">
+                                    Capacidade total
+                                </span>
+
+                                <strong class="kpi-value" id="totalValue">
+                                    --
+                                </strong>
+
+                                <span class="kpi-detail">
+                                    Capacidade dos volumes monitorados
+                                </span>
+                            </div>
+
+                            <span class="reference-tag">Referência</span>
+                        </article>
+
+                        <article class="kpi-card">
+                            <div class="kpi-icon">🕒</div>
+
+                            <div class="kpi-copy">
+                                <span class="kpi-label">
+                                    Previsão de esgotamento
+                                </span>
+
+                                <strong class="kpi-value" id="forecastValue">
+                                    --
+                                </strong>
+
+                                <span class="kpi-detail" id="forecastDetail">
+                                    Estimativa baseada no histórico
+                                </span>
+                            </div>
+
+                            <span class="kpi-status" id="forecastStatus">--</span>
+                        </article>
+
+                    </div>
+
+                    <!-- GRÁFICOS -->
+
+                    <div class="chart-row">
+
+                        <!-- Crescimento do armazenamento -->
+
+                        <article class="chart-card">
+
+                            <div class="chart-heading">
+
+                                <div>
+                                    <h2>Crescimento do armazenamento</h2>
+
+                                    <p>
+                                        Histórico do espaço utilizado ao longo do tempo
+                                    </p>
+                                </div>
+
+                                <div class="chart-legend">
+                                    <span class="legend-dot"></span>
+                                    Espaço utilizado (GB)
+                                </div>
+
+                            </div>
+
+                            <div class="chart-wrap">
+
+                                <canvas id="occupancyChart"
+                                    aria-label="Gráfico de crescimento do armazenamento">
+                                </canvas>
+
+                            </div>
+
+                            <div class="chart-footnote">
+                                Os valores exibidos nesta versão são demonstrativos.
+                                A previsão depende de histórico suficiente e crescimento consistente.
+                            </div>
+
+                        </article>
+
+                        <!-- Quantidade de avisos -->
+
+                        <article class="warnings-card">
+
+                            <div class="warnings-heading">
+                                <h2>Quantidade de avisos</h2>
+                            </div>
+
+                            <div class="warnings-chart">
+
+                                <canvas id="occupancyWarningsChart"
+                                    aria-label="Quantidade de avisos de ocupação">
+                                </canvas>
+
+                            </div>
+
+                        </article>
+
+                    </div>
+
+                </section>
+
+                <footer class="page-footer">
+                    <span>© 2026 AquaShield</span>
+                    <span>Monitoramento de armazenamento e integridade física</span>
+                </footer>
+
+            </section>
+
+        </main>
+
+    </div>
+
+</body>
+</html>
