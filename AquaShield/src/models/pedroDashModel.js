@@ -22,7 +22,7 @@ function buscarKpis(idEmpresa) {
                   AND l.data_hora >= NOW() - INTERVAL 24 HOUR
             ) AS em_falha,
             (
-                SELECT COUNT(*)
+                SELECT COUNT(DISTINCT cfg.fk_maquina)
                 FROM configuracao cfg
                 JOIN componente comp     ON comp.id = cfg.fk_componente
                 JOIN tipo_componente tc  ON tc.id   = comp.fk_tipoComponente
