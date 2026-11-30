@@ -1,7 +1,7 @@
 var database = require("../database/config");
 
 // Altere aqui quando mudar de teste ('RAM') para produção ('Disco')
-const LIMITE_FALHA = 75;
+const LIMITE_FALHA = 40;
 const TIPO_MONITORADO = 'RAM';
 
 function buscarKpis(idEmpresa) {
