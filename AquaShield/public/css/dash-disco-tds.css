@@ -1,0 +1,704 @@
+/* ========================================
+   CONFIGURAÇÕES GERAIS
+======================================== */
+
+:root {
+    --navy: #073442;
+    --navy-deep: #052d3a;
+    --teal: #19a99a;
+    --cyan: #00bcd4;
+    --blue: #1687a8;
+    --text: #112d40;
+    --muted: #718493;
+    --line: #e1e8ed;
+    --surface: #ffffff;
+    --background: #f2f6f9;
+    --green: #20966b;
+    --yellow: #d9952f;
+    --red: #d64545;
+    --gray: #87949d;
+}
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    font-family: 'Inter', sans-serif;
+}
+
+body {
+    display: flex;
+    height: 100vh;
+    width: 100%;
+    background-color: #f4f7f9;
+    color: var(--text);
+    overflow: hidden;
+}
+
+#control-menu {
+    display: none;
+}
+
+/* ========================================
+   NAVBAR ORIGINAL AQUASHIELD
+======================================== */
+
+.sidebar {
+    width: 258px;
+    height: 100vh;
+    flex-shrink: 0;
+    background-color: #073442;
+    color: white;
+    padding: 20px 14px;
+    transition: width 0.3s ease;
+    z-index: 10;
+    position: relative;
+    overflow: hidden;
+    white-space: nowrap;
+    display: flex;
+    flex-direction: column;
+}
+
+.sidebar ul {
+    list-style: none;
+    margin-top: 10px;
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+}
+
+.sidebar ul li a {
+    color: #a9c0c9;
+    text-decoration: none;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 15px 18px;
+    border-radius: 8px;
+    font-size: 15px;
+    transition: 0.2s;
+    margin-bottom: 8px;
+}
+
+.sidebar ul li.ativo a {
+    background-color: #0d84b2;
+    color: white;
+}
+
+.sidebar ul li a:hover {
+    background-color: #0d84b2;
+    color: white;
+}
+
+.item-sair {
+    margin-top: auto;
+    margin-bottom: 0 !important;
+}
+
+.menu_icones {
+    min-height: 0;
+    overflow-y: auto;
+    overflow-x: hidden;
+}
+
+.btn-menu {
+    display: flex;
+    align-items: center;
+    padding: 15px 18px;
+    margin-bottom: 10px;
+    border-radius: 8px;
+    color: #a9c0c9;
+    cursor: pointer;
+    user-select: none;
+    transition: 0.2s;
+}
+
+.btn-menu i {
+    font-size: 20px;
+    line-height: 1;
+}
+
+/* ========================================
+   ÁREA DIREITA
+======================================== */
+
+.area-direita {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+}
+
+/* ========================================
+   HEADER ORIGINAL
+======================================== */
+
+.header {
+    height: 66px;
+    flex-shrink: 0;
+    background-color: white;
+    display: flex;
+    align-items: center;
+    padding: 0 32px;
+    border-bottom: 1px solid #e0e7eb;
+}
+
+.header .logo img {
+    display: block;
+    max-height: 100px;
+    max-width: 100px;
+    width: auto;
+    height: auto;
+}
+
+.usuario {
+    margin-left: auto;
+    text-align: right;
+    color: #112d40;
+    font-size: 13px;
+}
+
+.usuario strong {
+    display: block;
+    font-weight: 600;
+}
+
+.usuario span {
+    display: block;
+    color: #8294a2;
+    font-size: 10px;
+    margin-top: 4px;
+}
+
+/* ========================================
+   CONTEÚDO DA DASHBOARD
+======================================== */
+
+.area-monitoramento {
+    flex: 1;
+    min-height: 0;
+    min-width: 0;
+    overflow-y: auto;
+    overflow-x: hidden;
+    display: flex;
+    flex-direction: column;
+}
+
+.content {
+    width: 100%;
+    max-width: 1180px;
+    min-height: 100%;
+    flex: 1;
+    margin: 0 auto;
+    padding: 18px 24px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.page-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-shrink: 0;
+}
+
+.page-heading h1 {
+    font-size: clamp(17px, 1.6vw, 22px);
+    letter-spacing: -0.6px;
+    color: #102c40;
+}
+
+.page-description {
+    color: var(--muted);
+    font-size: 11px;
+    margin-top: 4px;
+}
+
+/* ========================================
+   ABAS OCUPAÇÃO E SAÚDE
+======================================== */
+
+.view-tabs {
+    display: flex;
+    gap: 6px;
+    border-bottom: 1px solid #dce5ea;
+    flex-shrink: 0;
+}
+
+.tab-button {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    padding: 8px 14px 10px;
+    border: 0;
+    background: transparent;
+    color: #718493;
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+    text-decoration: none;
+}
+
+.tab-button.active {
+    color: #087d98;
+}
+
+.tab-button.active::after {
+    content: '';
+    position: absolute;
+    left: 12px;
+    right: 12px;
+    bottom: -1px;
+    height: 3px;
+    border-radius: 3px 3px 0 0;
+    background: #13a99b;
+}
+
+.tab-button:hover {
+    color: #087d98;
+}
+
+.view-panel {
+    display: none;
+    flex-direction: column;
+    gap: 12px;
+    flex: 1;
+    min-height: 0;
+}
+
+.view-panel.active {
+    display: flex;
+}
+
+.view-panel[hidden] {
+    display: none !important;
+}
+
+/* ========================================
+   GRID DAS KPIs
+======================================== */
+
+.kpi-grid {
+    display: grid;
+    gap: 10px;
+    flex-shrink: 0;
+}
+
+.occupancy-grid {
+    grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+}
+
+.health-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+/* ========================================
+   CARDS DAS KPIs
+======================================== */
+
+.kpi-card {
+    min-width: 0;
+    min-height: 92px;
+    padding: 12px;
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    background: white;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    box-shadow: 0 2px 5px rgba(24, 54, 72, 0.025);
+}
+
+.kpi-icon {
+    width: 34px;
+    height: 34px;
+    flex: 0 0 34px;
+    border-radius: 9px;
+    display: grid;
+    place-items: center;
+    font-size: 17px;
+    font-weight: 700;
+}
+
+.kpi-copy {
+    min-width: 0;
+    flex: 1;
+}
+
+.kpi-label {
+    display: block;
+    color: #425968;
+    font-size: 9px;
+    font-weight: 600;
+    line-height: 1.35;
+}
+
+.kpi-value {
+    display: block;
+    margin-top: 4px;
+    color: #087e94;
+    font-size: clamp(16px, 1.6vw, 21px);
+    line-height: 1.05;
+    font-weight: 800;
+    letter-spacing: -0.6px;
+}
+
+.kpi-detail {
+    display: block;
+    margin-top: 4px;
+    color: #8796a0;
+    font-size: 8px;
+    line-height: 1.3;
+}
+
+/* ========================================
+   STATUS DAS KPIs
+======================================== */
+
+.kpi-status,
+.reference-tag {
+    align-self: flex-start;
+    flex-shrink: 0;
+    padding: 4px 7px;
+    border-radius: 20px;
+    background: #e9f7f3;
+    color: #23795b;
+    font-size: 8px;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.kpi-status.warning {
+    background: #fff3df;
+    color: #a86c0b;
+}
+
+.kpi-status.critical {
+    background: #fdeceb;
+    color: #b3302c;
+}
+
+.kpi-status.neutral,
+.reference-tag {
+    background: #eef2f4;
+    color: #687984;
+}
+
+.kpi-status.unavailable {
+    background: #eef2f4;
+    color: #687984;
+}
+
+/* ========================================
+   DISTRIBUIÇÃO DOS GRÁFICOS
+======================================== */
+
+.chart-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 300px;
+    gap: 14px;
+    width: 100%;
+    flex: 1;
+    min-height: 300px;
+    align-items: stretch;
+}
+
+/* ========================================
+   CARD DO GRÁFICO PRINCIPAL
+======================================== */
+
+.chart-card {
+    min-height: 300px;
+    min-width: 0;
+    padding: 16px 20px;
+    display: flex;
+    flex-direction: column;
+    background: white;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    box-shadow: 0 2px 5px rgba(24, 54, 72, 0.025);
+    overflow: hidden;
+}
+
+.chart-heading {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    flex-shrink: 0;
+}
+
+.chart-heading h2 {
+    color: #112d40;
+    font-size: 15px;
+    font-weight: 700;
+}
+
+.chart-heading p {
+    color: var(--muted);
+    font-size: 10px;
+    margin-top: 4px;
+}
+
+/* ========================================
+   LEGENDA DO GRÁFICO PRINCIPAL
+======================================== */
+
+.chart-legend {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    color: #70828f;
+    font-size: 9px;
+    white-space: nowrap;
+}
+
+.legend-dot {
+    width: 7px;
+    height: 7px;
+    display: inline-block;
+    border-radius: 50%;
+    background: #16a99b;
+}
+
+.multi-legend {
+    gap: 13px;
+}
+
+.multi-legend span {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.legend-dot.disk-one {
+    background: #16a99b;
+}
+
+.legend-dot.disk-two {
+    background: #4c2cdd;
+}
+
+/* ========================================
+   DIMENSIONAMENTO DO GRÁFICO PRINCIPAL
+======================================== */
+
+.chart-wrap {
+    position: relative;
+    flex: 1;
+    height: 0;
+    min-height: 0;
+    min-width: 0;
+    width: 100%;
+    margin-top: 11px;
+}
+
+.chart-wrap canvas {
+    display: block;
+    width: 100% !important;
+    height: 100% !important;
+}
+
+/* ========================================
+   OBSERVAÇÕES DOS GRÁFICOS
+======================================== */
+
+.chart-footnote {
+    padding-top: 8px;
+    border-top: 1px solid #f0f3f5;
+    color: #8a98a1;
+    font-size: 8px;
+    line-height: 1.45;
+    flex-shrink: 0;
+}
+
+/* ========================================
+   CARD DE QUANTIDADE DE AVISOS
+======================================== */
+
+.warnings-card {
+    min-height: 300px;
+    min-width: 0;
+    padding: 16px 20px;
+    display: flex;
+    flex-direction: column;
+    background-color: #ffffff;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    box-shadow: 0 2px 5px rgba(24, 54, 72, 0.025);
+    overflow: hidden;
+}
+
+.warnings-heading {
+    flex-shrink: 0;
+}
+
+.warnings-heading h2 {
+    font-size: 15px;
+    font-weight: 700;
+    color: #112d40;
+}
+
+.warnings-chart {
+    position: relative;
+    flex: 1;
+    height: 0;
+    min-height: 0;
+    min-width: 0;
+    width: 100%;
+    max-height: 320px;
+    margin-top: 12px;
+    margin-bottom: auto;
+}
+
+.warnings-chart canvas {
+    display: block;
+    width: 100% !important;
+    height: 100% !important;
+}
+
+/* ========================================
+   RODAPÉ
+======================================== */
+
+.page-footer {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+    color: #96a3ab;
+    font-size: 8px;
+    padding: 2px 2px 0;
+    flex-shrink: 0;
+}
+
+/* ========================================
+   RESPONSIVIDADE - TABLETS
+======================================== */
+
+@media (max-width: 1120px) {
+
+    .kpi-card {
+        min-height: 86px;
+    }
+
+    .health-grid {
+        grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+    }
+
+    .chart-row {
+        grid-template-columns: minmax(0, 1fr) 250px;
+    }
+}
+
+@media (max-width: 1000px) {
+
+    .content {
+        min-height: auto;
+        flex: none;
+    }
+
+    .view-panel {
+        flex: none;
+    }
+
+    .chart-row {
+        grid-template-columns: minmax(0, 1fr);
+        flex: none;
+    }
+
+    .chart-card,
+    .warnings-card {
+        height: 300px;
+    }
+}
+
+/* ========================================
+   RESPONSIVIDADE - CELULARES
+======================================== */
+
+@media (max-width: 768px) {
+
+    body {
+        overflow: auto;
+        height: auto;
+        min-height: 100vh;
+    }
+
+    .area-direita {
+        width: 100%;
+        height: auto;
+        overflow: visible;
+    }
+
+    .btn-menu {
+        display: flex;
+        position: fixed;
+        top: 12px;
+        left: 16px;
+        z-index: 1001;
+        padding: 8px 10px;
+        margin-bottom: 0;
+        background: #e8f5f9;
+        border-radius: 8px;
+        color: #073442;
+    }
+
+    .header {
+        padding: 0 16px 0 65px;
+    }
+
+    .sidebar {
+        position: fixed;
+        top: 0;
+        left: -100%;
+        width: 270px;
+        height: 100vh;
+        z-index: 1000;
+        padding-top: 65px;
+        transition: left 0.3s ease;
+        box-shadow: 4px 0 16px rgba(0, 0, 0, 0.3);
+    }
+
+    #control-menu:checked ~ .sidebar {
+        left: 0;
+    }
+
+    #control-menu:checked ~ .sidebar ul li a {
+        justify-content: flex-start;
+        padding: 12px 16px;
+        gap: 16px;
+    }
+
+    .area-monitoramento {
+        overflow: visible;
+    }
+
+    .content {
+        padding: 16px;
+        min-height: auto;
+    }
+
+    .occupancy-grid,
+    .health-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .chart-row {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .chart-card,
+    .warnings-card {
+        height: 280px;
+        min-height: 280px;
+    }
+
+    .chart-heading,
+    .page-footer {
+        flex-wrap: wrap;
+    }
+}
