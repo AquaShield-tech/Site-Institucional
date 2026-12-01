@@ -18,5 +18,8 @@ router.get("/dispersao/:idMaquina", function (req, res) {
 router.get("/eventos/:idMaquina", function (req, res) {
     redeController.obterEventosRede(req, res);
 });
+router.post("/relatorio/:idMaquina", function (req, res) {
+    redeController.gerarEnviarRelatorioSlack(req, res);
+});
 
 module.exports = router;
