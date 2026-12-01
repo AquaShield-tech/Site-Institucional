@@ -720,6 +720,61 @@ if (intervaloAtualizacao) {
         }
     }, 10000);
 }
+
+function enviarRelatorioSlack() {
+    if (!idMaquinaAtual) {
+        if (typeof agendarToast === "function") {
+            agendarToast("Selecione uma estação antes de gerar o relatório.", "alerta");
+        }
+        return;
+    }
+
+    const btn = document.getElementById("btn_enviar_relatorio_slack");
+    const htmlOriginal = btn ? btn.innerHTML : "";
+
+    if (btn) {
+        btn.disabled = true;
+        btn.style.opacity = "0.7";
+        btn.innerHTML = `<i class="bi bi-hourglass-split"></i> <span>Gerando PDF...</span>`;
+    }
+
+    fetch(`/rede/relatorio/${idMaquinaAtual}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ janela: janelaTrafegoAtual })
+    })
+        .then(function (resposta) {
+            return resposta.json().then(function (dados) {
+                if (!resposta.ok) {
+                    throw new Error(dados.erro || "Erro ao enviar relatório ao Slack.");
+                }
+                return dados;
+            });
+        })
+        .then(function (dados) {
+            if (typeof agendarToast === "function") {
+                agendarToast(`Relatório "${dados.arquivo}" enviado ao Slack!`, "sucesso");
+            } else {
+                alert(`Relatório "${dados.arquivo}" enviado ao Slack!`);
+            }
+        })
+        .catch(function (erro) {
+            console.error("Erro ao enviar relatório PDF:", erro);
+            if (typeof agendarToast === "function") {
+                agendarToast(erro.message || "Falha ao enviar PDF ao Slack.", "erro");
+            } else {
+                alert(erro.message || "Falha ao enviar PDF ao Slack.");
+            }
+        })
+        .finally(function () {
+            if (btn) {
+                btn.disabled = false;
+                btn.style.opacity = "1";
+                btn.innerHTML = htmlOriginal;
+            }
+        });
+}
+
 document.addEventListener("DOMContentLoaded", function () {
     iniciarGraficoTrafego();
     iniciarGraficoIntegridade(98);

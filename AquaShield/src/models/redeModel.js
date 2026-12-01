@@ -236,6 +236,55 @@ function buscarCapacidadeCadastradaRede(idMaquina) {
     return database.executar(instrucaoSql);
 }
 
+function buscarDadosCabecalhoRelatorio(idMaquina) {
+    var instrucaoSql = `
+        SELECT 
+            m.id,
+            m.hostname,
+            m.mac_address,
+            c.nome AS nome_cco,
+            e.id AS id_eta
+        FROM maquina m
+        JOIN eta e ON m.fk_eta = e.id
+        JOIN cco c ON e.fk_cco = c.id
+        WHERE m.id = ${idMaquina}
+        LIMIT 1;
+    `;
+
+    console.log("Executando a instrução SQL: \n" + instrucaoSql);
+    return database.executar(instrucaoSql);
+}
+
+function buscarEstatisticasRedeJanela(idMaquina, horas) {
+    var instrucaoSql = `
+        SELECT 
+            med.unidade_medida,
+            ROUND(MIN(l.valor), 2) AS minimo,
+            ROUND(AVG(l.valor), 2) AS media,
+            ROUND(MAX(l.valor), 2) AS maximo,
+            COUNT(l.id) AS total_amostras
+        FROM leitura l
+        JOIN medida med ON l.fk_medida = med.id
+        JOIN componente c ON l.configuracao_fk_componente = c.id
+        JOIN tipo_componente tc ON c.fk_tipoComponente = tc.id
+        WHERE l.configuracao_fk_maquina = ${idMaquina}
+          AND UPPER(tc.tipo) LIKE '%REDE%'
+          AND med.unidade_medida IN (
+              'Mbps (download)',
+              'Mbps (upload)',
+              'ms (latencia)',
+              '% (perda pacotes)',
+              'KB (tamanho pacote)',
+              'Mbps (velocidade link)'
+          )
+          AND l.data_hora >= NOW() - INTERVAL ${horas} HOUR
+        GROUP BY med.unidade_medida;
+    `;
+
+    console.log("Executando a instrução SQL: \n" + instrucaoSql);
+    return database.executar(instrucaoSql);
+}
+
 module.exports = {
     listarMaquinas,
     buscarUltimasLeiturasResumo,
@@ -245,5 +294,7 @@ module.exports = {
     buscarAmostrasDispersao,
     buscarEventosRede,
     buscarUltimaVerificacaoRede,
-    buscarCapacidadeCadastradaRede
+    buscarCapacidadeCadastradaRede,
+    buscarDadosCabecalhoRelatorio,
+    buscarEstatisticasRedeJanela
 };

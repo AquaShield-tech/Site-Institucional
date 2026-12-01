@@ -68,17 +68,26 @@
                         da estação.</p>
                 </div>
 
-                <div class="seletor-estacao-card">
-                    <div class="seletor-estacao-icone">
-                        <i class="bi bi-hdd-network"></i>
+                <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap;">
+                    <div class="seletor-estacao-card">
+                        <div class="seletor-estacao-icone">
+                            <i class="bi bi-hdd-network"></i>
+                        </div>
+                        <div class="seletor-estacao-conteudo">
+                            <span class="seletor-label">Estação monitorada</span>
+                            <select id="select_maquina" class="select-filtro"
+                                aria-label="Selecionar estação monitorada">
+                                <option value="">Carregando estações...</option>
+                            </select>
+                        </div>
+                        <i class="bi bi-chevron-down seta-select"></i>
                     </div>
-                    <div class="seletor-estacao-conteudo">
-                        <span class="seletor-label">Estação monitorada</span>
-                        <select id="select_maquina" class="select-filtro" aria-label="Selecionar estação monitorada">
-                            <option value="">Carregando estações...</option>
-                        </select>
-                    </div>
-                    <i class="bi bi-chevron-down seta-select"></i>
+
+                    <button id="btn_enviar_relatorio_slack" type="button" onclick="enviarRelatorioSlack()"
+                        style="display: inline-flex; align-items: center; gap: 8px; background: #0f2537; color: #ffffff; border: none; border-radius: 12px; padding: 14px 18px; font-family: 'Inter', sans-serif; font-size: 13px; font-weight: 600; cursor: pointer; transition: opacity 0.2s;">
+                        <i class="bi bi-file-earmark-pdf-fill"></i>
+                        <span>Enviar PDF ao Slack</span>
+                    </button>
                 </div>
             </div>
 
