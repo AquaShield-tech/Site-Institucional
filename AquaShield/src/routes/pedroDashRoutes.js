@@ -11,4 +11,8 @@ router.get("/falhas/:idEmpresa/:periodo", function (req, res) {
     pedroDashController.buscarFalhas(req, res);
 });
 
+router.post("/relatorio-slack/:idEmpresa/:periodo", function (req, res) {
+    pedroDashController.enviarRelatorioSlack(req, res);
+});
+
 module.exports = router;

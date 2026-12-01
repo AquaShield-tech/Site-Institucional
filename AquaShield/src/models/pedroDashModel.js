@@ -91,3 +91,40 @@ module.exports = {
     buscarFalhas24h,
     buscarFalhasDias
 };
+
+function buscarHistoricoDetalhado(idEmpresa, dias) {
+    var intervalo = dias - 1;
+    var instrucaoSql = `
+        SELECT 
+            DATE_FORMAT(l.data_hora, '%d/%m/%Y %H:%i:%s') AS data_hora,
+            m.id AS id_maquina,
+            m.hostname AS maquina,
+            c.nome AS cco,
+            l.valor AS valor_capturado
+        FROM leitura l
+        JOIN componente comp     ON comp.id = l.configuracao_fk_componente
+        JOIN tipo_componente tc  ON tc.id   = comp.fk_tipoComponente
+        JOIN maquina m           ON m.id    = l.configuracao_fk_maquina
+        JOIN eta e               ON e.id    = m.fk_eta
+        JOIN cco c               ON c.id    = e.fk_cco
+        WHERE c.fk_empresa = ${idEmpresa}
+          AND m.ativo = 1
+          AND tc.tipo = '${TIPO_MONITORADO}'
+          AND l.valor > ${LIMITE_FALHA}
+          AND l.data_hora >= CURDATE() - INTERVAL ${intervalo} DAY
+        ORDER BY l.data_hora DESC
+        LIMIT 30;
+    `;
+
+    console.log("Executando a instrução SQL (pedroDash - Histórico PDF): \n" + instrucaoSql);
+    return database.executar(instrucaoSql);
+}
+
+module.exports = {
+    buscarKpis,
+    buscarFalhas24h,
+    buscarFalhasDias,
+    buscarHistoricoDetalhado,
+    LIMITE_FALHA,
+    TIPO_MONITORADO
+};

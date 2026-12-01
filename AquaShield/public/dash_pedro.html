@@ -7,7 +7,7 @@
     <title>AquaShield | Saúde da Memória RAM e Previsões</title>
 
     <script src="./js/script.js"></script>
-    
+
 
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
     <link rel="stylesheet" href="./css/dash_pedro.css">
@@ -82,6 +82,11 @@
                                 <button type="button" data-periodo="7d" class="ativo">7d</button>
                                 <button type="button" data-periodo="30d">30d</button>
                             </div>
+
+                            <button type="button" id="btn-slack" class="btn-slack" onclick="enviarRelatorioSlack()">
+                                <i class="bi bi-file-earmark-pdf"></i> Enviar PDF ao Slack
+                            </button>
+
                         </div>
                     </div>
                     <div class="area-canvas"><canvas id="grafico-1" role="img"
@@ -367,6 +372,34 @@
 
         atualizarDashboard();
         setInterval(atualizarDashboard, 15000);
+
+        async function enviarRelatorioSlack() {
+            const idEmpresa = sessionStorage.FK_EMPRESA;
+            if (!idEmpresa) {
+                alert("Empresa não identificada na sessão.");
+                return;
+            }
+
+            const btn = el('btn-slack');
+            btn.disabled = true;
+            btn.innerHTML = 'Enviando...';
+
+            try {
+                const resp = await fetch(`/pedroDash/relatorio-slack/${idEmpresa}/${periodoAtual}`, {
+                    method: 'POST'
+                });
+                const dados = await resp.json();
+
+                if (!resp.ok) throw new Error(dados.detalhe || 'Erro no envio');
+                alert(dados.mensagem);
+            } catch (erro) {
+                console.error(erro);
+                alert("Erro ao enviar relatório para o Slack: " + erro.message);
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = '<i class="bi bi-file-earmark-pdf"></i> Enviar PDF ao Slack';
+            }
+        }
     </script>
 </body>
 

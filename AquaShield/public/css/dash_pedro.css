@@ -344,6 +344,39 @@ body {
     color: #8294a2;
 }
 
+.btn-slack {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 7px 12px;
+    background-color: var(--dash-primaria);
+    color: #ffffff;
+    border: 0;
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background-color 0.2s ease, transform 0.1s ease;
+}
+
+.btn-slack:hover:not(:disabled) {
+    background-color: #0a6c92;
+}
+
+.btn-slack:focus-visible {
+    outline: 2px solid #46bdd8;
+    outline-offset: 2px;
+}
+
+.btn-slack:active:not(:disabled) {
+    transform: scale(0.98);
+}
+
+.btn-slack:disabled {
+    background-color: #9bb8c7;
+    cursor: not-allowed;
+}
+
 /* Responsividade (Tablet e Mobile) */
 @media (min-width: 1101px) and (min-height: 640px) {
     .conteudo {
