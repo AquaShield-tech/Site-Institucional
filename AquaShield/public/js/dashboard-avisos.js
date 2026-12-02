@@ -1,90 +1,140 @@
-document.addEventListener("DOMContentLoaded", () => {
+
+document.addEventListener("DOMContentLoaded", async () => {
 
     // ==========================================
-    // 1. DADOS DEMONSTRATIVOS
-    // Futuramente serão recebidos pela API
+    // 1. CONFIGURAÇÕES
     // ==========================================
 
-    const avisosOcupacao = {
-        criticos: 3,
-        alertas: 9
-    };
-
-    const avisosSaude = {
-        criticos: 2,
-        alertas: 5
-    };
-
-
-    // ==========================================
-    // 2. CORES PADRÃO AQUASHIELD
-    // ==========================================
+    const INTERVALO = 5000;
+    const LIMITE_DESATUALIZACAO = 90000;
 
     const COR_CRITICO = "#dc2626";
     const COR_ALERTA = "#f59e0b";
 
-
-    // ==========================================
-    // 3. TEXTO CENTRAL DO GRÁFICO
-    // ==========================================
-
-    const textoCentro = {
-
-        id: "textoCentro",
-
-        afterDraw: function (chart) {
-
-            const dados = chart.data.datasets[0].data;
-
-            const totalAvisos = dados.reduce(
-                (total, valor) => total + Number(valor || 0),
-                0
-            );
-
-            const area = chart.chartArea;
-            const ctx = chart.ctx;
-
-            const x = (area.left + area.right) / 2;
-            const y = (area.top + area.bottom) / 2;
-
-            ctx.save();
-
-            ctx.textAlign = "center";
-            ctx.textBaseline = "middle";
-
-            ctx.fillStyle = "#112d40";
-            ctx.font = "600 28px Inter";
-
-            ctx.fillText(totalAvisos, x, y - 8);
-
-            ctx.fillStyle = "#6f8392";
-            ctx.font = "400 12px Inter";
-
-            ctx.fillText("avisos", x, y + 16);
-
-            ctx.restore();
-        }
-    };
+    const MENSAGEM_VAZIA =
+        "Nenhuma nova ocorrência de alerta ou crítico nas últimas 24 horas.";
 
 
     // ==========================================
-    // 4. CRIAÇÃO DO GRÁFICO DE ROSCA
+    // 2. CRIAR MENSAGEM CENTRALIZADA
     // ==========================================
 
-    function criarGraficoAvisos(idCanvas, dados) {
+    function criarMensagem(canvas) {
+
+        const container = canvas.parentElement;
+
+        container.style.position = "relative";
+
+        const mensagem = document.createElement("div");
+
+        mensagem.id = canvas.id + "EmptyState";
+
+        Object.assign(mensagem.style, {
+
+            position: "absolute",
+
+            inset: "0",
+
+            display: "none",
+
+            alignItems: "center",
+
+            justifyContent: "center",
+
+            textAlign: "center",
+
+            padding: "30px",
+
+            boxSizing: "border-box",
+
+            fontFamily: "Inter, sans-serif",
+
+            fontSize: "16px",
+
+            lineHeight: "1.6",
+
+            color: "#6f8392",
+
+            zIndex: "2"
+
+        });
+
+        mensagem.setAttribute("role", "status");
+
+        container.appendChild(mensagem);
+
+        return mensagem;
+    }
+
+
+    // ==========================================
+    // 3. CRIAR INDICADOR DE AVALIAÇÃO PARCIAL
+    // ==========================================
+
+    function criarIndicadorParcial(canvas) {
+
+        const card = canvas.closest(".warnings-card");
+
+        if (!card) return null;
+
+        const indicador = document.createElement("div");
+
+        Object.assign(indicador.style, {
+
+            display: "none",
+
+            fontSize: "10px",
+
+            color: "#a86c0b",
+
+            lineHeight: "1.4",
+
+            marginTop: "8px",
+
+            flexShrink: "0"
+
+        });
+
+        indicador.setAttribute("role", "status");
+
+        card.appendChild(indicador);
+
+        return indicador;
+    }
+
+
+    function atualizarIndicadorParcial(grafico, parcial) {
+
+        if (!grafico?.indicadorParcial) return;
+
+        grafico.indicadorParcial.textContent = parcial
+
+            ? "Avaliação parcial: existem capturas indisponíveis ou desatualizadas."
+
+            : "";
+
+        grafico.indicadorParcial.style.display = parcial
+
+            ? "block"
+
+            : "none";
+    }
+
+
+    // ==========================================
+    // 4. CRIAR GRÁFICO DE AVISOS
+    // ==========================================
+
+    function criarGraficoAvisos(idCanvas) {
 
         const canvas = document.getElementById(idCanvas);
 
         if (!canvas) {
-            return;
+
+            return null;
         }
 
-        if (typeof Chart === "undefined") {
-            console.error("Chart.js não foi carregado.");
-            return;
-        }
-
-        return new Chart(canvas, {
+        const grafico = new Chart(canvas, {
 
             type: "doughnut",
 
@@ -94,18 +144,18 @@ document.addEventListener("DOMContentLoaded", () => {
 
                 datasets: [{
 
-                    data: [
-                        dados.criticos,
-                        dados.alertas
-                    ],
+                    data: [0, 0],
 
                     backgroundColor: [
+
                         COR_CRITICO,
                         COR_ALERTA
+
                     ],
 
-                    borderWidth: 2,
-                    borderColor: "#ffffff"
+                    borderColor: "#ffffff",
+
+                    borderWidth: 2
 
                 }]
             },
@@ -113,7 +163,10 @@ document.addEventListener("DOMContentLoaded", () => {
             options: {
 
                 responsive: true,
+
                 maintainAspectRatio: false,
+
+                animation: false,
 
                 cutout: "68%",
 
@@ -123,60 +176,510 @@ document.addEventListener("DOMContentLoaded", () => {
 
                         position: "bottom",
 
+                        onClick: function () {},
+
                         labels: {
 
                             usePointStyle: true,
+
                             boxWidth: 8,
 
                             font: {
+
                                 family: "Inter",
+
                                 size: 12
+                            },
+
+                            generateLabels: function (chart) {
+
+                                const dataset =
+                                    chart.data.datasets[0];
+
+                                return chart.data.labels.map(
+
+                                    (label, index) => ({
+
+                                        text:
+                                            `${label}: ${dataset.data[index]}`,
+
+                                        fillStyle:
+                                            dataset.backgroundColor[index],
+
+                                        strokeStyle:
+                                            dataset.backgroundColor[index],
+
+                                        pointStyle: "circle",
+
+                                        lineWidth: 0,
+
+                                        hidden: false,
+
+                                        index: index
+
+                                    })
+                                );
                             }
                         }
                     }
                 }
-            },
-
-            plugins: [textoCentro]
-
+            }
         });
+
+        grafico.mensagemAvisos =
+            criarMensagem(canvas);
+
+        grafico.indicadorParcial =
+            criarIndicadorParcial(canvas);
+
+        return grafico;
     }
 
 
     // ==========================================
-    // 5. INICIALIZAÇÃO DOS GRÁFICOS
+    // 5. ESCONDER GRÁFICO E MOSTRAR MENSAGEM
     // ==========================================
 
-    const graficoOcupacao = criarGraficoAvisos(
-        "occupancyWarningsChart",
-        avisosOcupacao
-    );
+    function mostrarMensagem(grafico, texto) {
 
-    const graficoSaude = criarGraficoAvisos(
-        "healthWarningsChart",
-        avisosSaude
-    );
+        if (!grafico) return;
+
+        grafico.canvas.style.setProperty(
+
+            "visibility",
+
+            "hidden",
+
+            "important"
+        );
+
+        grafico.canvas.setAttribute(
+
+            "aria-hidden",
+
+            "true"
+        );
+
+        grafico.mensagemAvisos.textContent = texto;
+
+        grafico.mensagemAvisos.style.display = "flex";
+
+        atualizarIndicadorParcial(grafico, false);
+    }
 
 
     // ==========================================
-    // 6. ATUALIZAÇÃO DOS DADOS
-    // Preparado para futura integração com API
+    // 6. MOSTRAR GRÁFICO
+    // ==========================================
+
+    function mostrarGrafico(grafico) {
+
+        if (!grafico) return;
+
+        grafico.mensagemAvisos.style.display = "none";
+
+        grafico.canvas.style.removeProperty(
+
+            "visibility"
+        );
+
+        grafico.canvas.removeAttribute(
+
+            "aria-hidden"
+        );
+    }
+
+
+    // ==========================================
+    // 7. VERIFICAR HORÁRIO DA CAPTURA
+    // ==========================================
+
+    function capturaAtualizada(dataHora) {
+
+        if (!dataHora) {
+
+            return false;
+        }
+
+        const momentoCaptura = Date.parse(dataHora);
+
+        if (!Number.isFinite(momentoCaptura)) {
+
+            return false;
+        }
+
+        const diferenca = Date.now() - momentoCaptura;
+
+        return diferenca >= -30000 &&
+               diferenca <= LIMITE_DESATUALIZACAO;
+    }
+
+
+    // ==========================================
+    // 8. ATUALIZAR QUANTIDADE DE AVISOS
     // ==========================================
 
     function atualizarGraficoAvisos(grafico, dados) {
 
-        if (!grafico) {
+        if (!grafico) return;
+
+        const criticos = Number(dados.criticos);
+
+        const alertas = Number(dados.alertas);
+
+        if (
+
+            dados.criticos == null ||
+
+            dados.alertas == null ||
+
+            !Number.isSafeInteger(criticos) ||
+
+            !Number.isSafeInteger(alertas) ||
+
+            criticos < 0 ||
+
+            alertas < 0
+
+        ) {
+
+            throw new Error(
+
+                "Valores de avisos inválidos."
+            );
+        }
+
+
+        const parcial = dados.parcial === true;
+
+
+        // ==========================================
+        // NÃO EXISTEM AVISOS
+        // ==========================================
+
+        if (criticos === 0 && alertas === 0) {
+
+            if (parcial) {
+
+                mostrarMensagem(
+
+                    grafico,
+
+                    "Avaliação parcial: não há informações suficientes para confirmar a ausência de avisos."
+                );
+
+            } else {
+
+                mostrarMensagem(
+
+                    grafico,
+
+                    MENSAGEM_VAZIA
+                );
+            }
+
             return;
         }
 
+
+        // ==========================================
+        // EXISTEM AVISOS
+        // ==========================================
+
         grafico.data.datasets[0].data = [
-            Number(dados.criticos) || 0,
-            Number(dados.alertas) || 0
+
+            criticos,
+
+            alertas
         ];
 
-        grafico.update();
+        mostrarGrafico(grafico);
+
+        atualizarIndicadorParcial(
+
+            grafico,
+
+            parcial
+        );
+
+        grafico.update("none");
     }
 
-    console.log("AquaShield: gráficos de avisos iniciados!");
+
+    // ==========================================
+    // 9. INICIALIZAR OS GRÁFICOS
+    // ==========================================
+
+    const graficoOcupacao = criarGraficoAvisos(
+
+        "occupancyWarningsChart"
+    );
+
+    const graficoSaude = criarGraficoAvisos(
+
+        "healthWarningsChart"
+    );
+
+    mostrarMensagem(
+
+        graficoOcupacao,
+
+        "Consultando máquinas..."
+    );
+
+    mostrarMensagem(
+
+        graficoSaude,
+
+        "Consultando máquinas..."
+    );
+
+
+    // ==========================================
+    // 10. IDENTIFICAR EMPRESA E MÁQUINA
+    // ==========================================
+
+    if (!window.contextoDisco) {
+
+        mostrarMensagem(
+
+            graficoOcupacao,
+
+            "Aguardando integração do seletor."
+        );
+
+        mostrarMensagem(
+
+            graficoSaude,
+
+            "Aguardando integração do seletor."
+        );
+
+        return;
+    }
+
+    const contexto = await window.contextoDisco;
+
+    if (!contexto) {
+
+        mostrarMensagem(
+
+            graficoOcupacao,
+
+            "Selecione uma máquina para consultar os avisos."
+        );
+
+        mostrarMensagem(
+
+            graficoSaude,
+
+            "Selecione uma máquina para consultar os avisos."
+        );
+
+        return;
+    }
+
+    const { idEmpresa, idMaquina } = contexto;
+
+
+    // ==========================================
+    // 11. BUSCAR AVISOS
+    // ==========================================
+
+    async function buscarAvisos(grafico, tipo) {
+
+        if (!grafico) return;
+
+        const prefixo = tipo === "saude"
+
+            ? "/disco/saude"
+
+            : "/disco";
+
+        try {
+
+            // CONSULTAR KPIs
+
+            const respostaKpis = await fetch(
+
+                `${prefixo}/kpis/${idEmpresa}/${idMaquina}`,
+
+                { cache: "no-store" }
+            );
+
+
+            // MÁQUINA SEM CAPTURAS
+
+            if (
+
+                respostaKpis.status === 404 ||
+
+                respostaKpis.status === 204
+
+            ) {
+
+                mostrarMensagem(
+
+                    grafico,
+
+                    "Nenhuma captura encontrada para esta máquina."
+                );
+
+                return;
+            }
+
+
+            // ERRO NA CONSULTA
+
+            if (!respostaKpis.ok) {
+
+                throw new Error(
+
+                    "Erro ao consultar KPIs."
+                );
+            }
+
+            const dadosKpis =
+                await respostaKpis.json();
+
+            const idComponente =
+                Number(dadosKpis.id_componente);
+
+            if (
+
+                !Number.isSafeInteger(idComponente) ||
+
+                idComponente <= 0
+
+            ) {
+
+                throw new Error(
+
+                    "Componente de disco inválido."
+                );
+            }
+
+
+            // VERIFICAR SE A CAPTURA ESTÁ ATUALIZADA
+
+            const desatualizada =
+
+                !capturaAtualizada(dadosKpis.data_hora);
+
+
+            // CONSULTAR AVISOS
+
+            const respostaAvisos = await fetch(
+
+                `${prefixo}/avisos/${idEmpresa}/${idMaquina}/${idComponente}`,
+
+                { cache: "no-store" }
+            );
+
+            if (!respostaAvisos.ok) {
+
+                throw new Error(
+
+                    "Erro ao consultar avisos."
+                );
+            }
+
+            const dados =
+                await respostaAvisos.json();
+
+
+            // IDENTIFICAR AVALIAÇÃO PARCIAL
+
+            const dadosAvisos = {
+
+                ...dados,
+
+                parcial:
+
+                    dados.parcial === true ||
+
+                    desatualizada
+            };
+
+
+            // ATUALIZAR GRÁFICO
+
+            atualizarGraficoAvisos(
+
+                grafico,
+
+                dadosAvisos
+            );
+
+        } catch (erro) {
+
+            console.error(
+
+                `Erro nos avisos de ${tipo}:`,
+
+                erro
+            );
+
+            mostrarMensagem(
+
+                grafico,
+
+                "Não foi possível consultar os avisos desta máquina."
+            );
+
+        } finally {
+
+            setTimeout(
+
+                () => buscarAvisos(grafico, tipo),
+
+                INTERVALO
+            );
+        }
+    }
+
+
+    // ==========================================
+    // 12. INICIAR MONITORAMENTO
+    // ==========================================
+
+    if (graficoOcupacao) {
+
+        mostrarMensagem(
+
+            graficoOcupacao,
+
+            "Consultando avisos..."
+        );
+
+        buscarAvisos(
+
+            graficoOcupacao,
+
+            "ocupacao"
+        );
+    }
+
+    if (graficoSaude) {
+
+        mostrarMensagem(
+
+            graficoSaude,
+
+            "Consultando avisos..."
+        );
+
+        buscarAvisos(
+
+            graficoSaude,
+
+            "saude"
+        );
+    }
+
+    console.log(
+
+        "AquaShield: monitoramento de avisos iniciado!"
+    );
 
 });
