@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard de Análise de CPU | AquaShield</title>
+
+    <!-- Controle de sessão e permissões de acesso -->
+    <script src="js/sessao.js"></script>
+
+    <!-- Ícones Bootstrap e folha de estilos exclusiva da dashboard de CPU -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <link rel="stylesheet" href="./css/dashboard_cpu.css">
+
+    <!-- Biblioteca Chart.js e lógica da dashboard -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.5.1/dist/chart.umd.min.js" defer></script>
+    <script src="./js/dashboard_cpu.js" defer></script>
+</head>
+
+<body onload="validarSessao(); iniciarDashboardCpu();">
+
+    <!-- Controle invisível para recolher/expandir o menu lateral -->
+    <input type="checkbox" id="control-menu">
+
+    <!-- 1. MENU LATERAL DE NAVEGAÇÃO -->
+    <nav class="sidebar">
+        <label for="control-menu" class="btn-menu"><i class="bi bi-list"></i></label>
+        <ul>
+            <li><a href="inicio.html"><i class="bi bi-house"></i><span>Início</span></a></li>
+            <li><a href="dash_principal.html"><i class="bi bi-grid"></i><span>Visão geral</span></a></li>
+            <li><a href="maquinas.html"><i class="bi bi-display"></i><span>Máquinas</span></a></li>
+            <li class="ativo"><a href="cpu_maquinas.html"><i class="bi bi-cpu"></i><span>Análise de CPU</span></a></li>
+            <li><a href="suporte.html"><i class="bi bi-question-circle"></i><span>Suporte</span></a></li>
+            <li class="somente-gestor"><a href="funcionario.html"><i class="bi bi-person-plus"></i><span>Cadastro de funcionario</span></a></li>
+            <li class="somente-gestor"><a href="cadastro_cco.html"><i class="bi bi-building-add"></i><span>Cadastro de CCO</span></a></li>
+            <li><a href="historico.html"><i class="bi bi-clock-history"></i><span>Histórico</span></a></li>
+            <li class="somente-gestor"><a href="configuracoes.html"><i class="bi bi-gear"></i><span>Configurações</span></a></li>
+            <li class="item-sair">
+                <a href="#" onclick="deslogar()">
+                    <i class="bi bi-box-arrow-left"></i>
+                    <span>Sair da Conta</span>
+                </a>
+            </li>
+        </ul>
+    </nav>
+
+    <div class="area-direita">
+
+        <!-- 2. CABEÇALHO SUPERIOR -->
+        <header class="header">
+            <div class="logo"><img src="assets/icon/LOGO .svg" alt="AquaShield"></div>
+            <div class="usuario">
+                <strong id="b_usuario">Nome</strong>
+                <span id="b_cargo">Cargo</span>
+            </div>
+        </header>
+
+        <!-- 3. ÁREA PRINCIPAL DE MONITORAMENTO -->
+        <main class="area-monitoramento">
+
+            <!-- Banner da máquina selecionada e ações rápidas -->
+            <section class="banner-maquina">
+                <div class="banner-esquerda">
+                    <h1 id="titulo_maquina_cpu">Servidor SCADA</h1>
+                </div>
+
+                <div class="banner-direita">
+                    <div class="ultima-leitura">
+                        <span>Janela monitorada</span>
+                        <strong>Últimos 30 min</strong>
+                    </div>
+                    <a href="cpu_maquinas.html" class="btn-trocar">
+                        <i class="bi bi-arrow-left"></i> Trocar Máquina
+                    </a>
+                    <button type="button" id="btn-enviar-slack" class="btn-slack" onclick="enviarRelatorioParaSlack()">
+                        <i class="bi bi-slack"></i> Enviar Relatório
+                    </button>
+                </div>
+            </section>
+
+            <!-- 4. CARDS DE INDICADORES (4 KPIS) -->
+            <section class="kpis-cpu">
+
+                <!-- KPI 1: Frequência Mínima -->
+                <article class="kpi">
+                    <div class="kpi-topo">
+                        <span class="kpi-titulo">Frequência Mínima de Operação</span>
+                        <div class="kpi-icone azul"><i class="bi bi-cpu"></i></div>
+                    </div>
+                    <div class="kpi-valor-linha">
+                        <strong id="kpi-freq-media">0</strong>
+                        <span>MHz</span>
+                    </div>
+                    <div class="kpi-rodape">
+                        <span id="desc-freq-indicada">Indicado: calculando...</span>
+                        <span id="hora-freq-minima">Às --:--:--</span>
+                    </div>
+                </article>
+
+                <!-- KPI 2: Processos em Execução -->
+                <article class="kpi">
+                    <div class="kpi-topo">
+                        <span class="kpi-titulo">Processos em Execução</span>
+                        <div class="kpi-icone azul"><i class="bi bi-layers"></i></div>
+                    </div>
+                    <div class="kpi-valor-linha">
+                        <strong id="kpi-load-avg">0</strong>
+                        <span>ativos</span>
+                    </div>
+                    <div class="kpi-rodape">
+                        <span id="desc-load-nucleos">Dentro da capacidade</span>
+                    </div>
+                </article>
+
+                <!-- KPI 3: Espera por Disco e Rede (P95) -->
+                <article class="kpi">
+                    <div class="kpi-topo">
+                        <span class="kpi-titulo">Espera por Disco e Rede</span>
+                        <div class="kpi-icone ciano"><i class="bi bi-graph-up-arrow"></i></div>
+                    </div>
+                    <div class="kpi-valor-linha">
+                        <strong id="kpi-iowait">0.00</strong>
+                        <span>%</span>
+                    </div>
+                    <div class="kpi-rodape">
+                        <span>Limite saudável: até 5% (P95)</span>
+                    </div>
+                </article>
+
+                <!-- KPI 4: Eventos de Saturação -->
+                <article class="kpi">
+                    <div class="kpi-topo">
+                        <span class="kpi-titulo">Eventos de Saturação</span>
+                        <div class="kpi-icone alerta"><i class="bi bi-exclamation-triangle"></i></div>
+                    </div>
+                    <div class="kpi-valor-linha">
+                        <strong id="kpi-saturacao">0</strong>
+                        <span>ocorrências</span>
+                    </div>
+                    <div class="kpi-rodape">
+                        <span>Picos críticos (&ge; 80% em 30 min)</span>
+                    </div>
+                </article>
+
+            </section>
+
+            <!-- 5. GRADE 2x2 DE GRÁFICOS ANALÍTICOS -->
+            <section class="grid-graficos-cpu">
+
+                <!-- Gráfico 1: Decomposição do Tempo de CPU -->
+                <article class="card-grafico">
+                    <div class="card-cabecalho">
+                        <div>
+                            <h2>Decomposição do Tempo de CPU (%)</h2>
+                            <p id="subtitulo-decomposicao">Divisão entre Aplicações, Sistema, Disco/Rede e Ocioso (agrupado a cada 30 min)</p>
+                        </div>
+                        <select id="filtro-tempo-decomposicao" class="select-filtro-grafico" aria-label="Intervalo de tempo de decomposição">
+                            <option value="5">5 min</option>
+                            <option value="30" selected>30 min</option>
+                            <option value="60">1 h</option>
+                        </select>
+                    </div>
+                    <div class="grafico-wrapper">
+                        <canvas id="grafico-decomposicao"></canvas>
+                    </div>
+                </article>
+
+                <!-- Gráfico 2: Carga por Núcleo -->
+                <article class="card-grafico">
+                    <div class="card-cabecalho">
+                        <div>
+                            <h2>Distribuição de Carga por Núcleo (%)</h2>
+                            <p>Distribuição instantânea entre os núcleos lógicos</p>
+                        </div>
+                        <span class="tag-grafico" id="badge-nucleos">Por Núcleo</span>
+                    </div>
+                    <div class="grafico-wrapper">
+                        <canvas id="grafico-nucleos"></canvas>
+                    </div>
+                </article>
+
+                <!-- Gráfico 3: Variação de Frequência Operacional -->
+                <article class="card-grafico">
+                    <div class="card-cabecalho">
+                        <div>
+                            <h2>Variação de Frequência Operacional (MHz)</h2>
+                            <p id="subtitulo-frequencia">Estabilidade do clock (Atual, Mínima e Máxima) (agrupado a cada 30 min)</p>
+                        </div>
+                        <select id="filtro-tempo-frequencia" class="select-filtro-grafico" aria-label="Intervalo de tempo de frequência">
+                            <option value="5">5 min</option>
+                            <option value="30" selected>30 min</option>
+                            <option value="60">1 h</option>
+                        </select>
+                    </div>
+                    <div class="grafico-wrapper">
+                        <canvas id="grafico-frequencia"></canvas>
+                    </div>
+                </article>
+
+                <!-- Gráfico 4: Tempo por Nível de Carga -->
+                <article class="card-grafico">
+                    <div class="card-cabecalho">
+                        <div>
+                            <h2>Tempo por Nível de Carga</h2>
+                            <p>Proporção operacional em Normal (&lt; 50%), Atenção (50–79%) e Crítico (&ge; 80%)</p>
+                        </div>
+                        <span class="tag-grafico">Estabilidade</span>
+                    </div>
+                    <div class="grafico-wrapper">
+                        <canvas id="grafico-distribuicao"></canvas>
+                    </div>
+                </article>
+
+            </section>
+        </main>
+    </div>
+</body>
+
+</html>

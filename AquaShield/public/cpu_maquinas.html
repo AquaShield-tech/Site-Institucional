@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Análise de CPU — Seleção de Máquina | AquaShield</title>
+
+    <!-- Ícones Bootstrap e folha de estilos da tela de seleção -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <link rel="stylesheet" href="./css/cpuMaquina.css">
+
+    <!-- Controle de sessão e carregamento da tabela de servidores -->
+    <script src="./js/sessao.js" defer></script>
+    <script src="./js/cpuMaquina.js" defer></script>
+</head>
+
+<body onload="validarSessao(); carregarMaquinas();">
+
+    <!-- Controle invisível para recolher/expandir o menu lateral -->
+    <input type="checkbox" id="control-menu">
+
+    <!-- 1. MENU LATERAL DE NAVEGAÇÃO -->
+    <nav class="sidebar">
+        <label for="control-menu" class="btn-menu">
+            <i class="bi bi-list"></i>
+        </label>
+
+        <ul>
+            <li><a href="inicio.html"><i class="bi bi-house"></i><span>Início</span></a></li>
+            <li><a href="dash_principal.html"><i class="bi bi-grid"></i><span>Visão geral</span></a></li>
+            <li><a href="maquinas.html"><i class="bi bi-display"></i><span>Máquinas</span></a></li>
+            <li class="ativo"><a href="cpu_maquinas.html"><i class="bi bi-cpu"></i><span>Análise de CPU</span></a></li>
+            <li><a href="suporte.html"><i class="bi bi-question-circle"></i><span>Suporte</span></a></li>
+            <li class="somente-gestor"><a href="funcionario.html"><i class="bi bi-person-plus"></i><span>Cadastro de funcionario</span></a></li>
+            <li class="somente-gestor"><a href="cadastro_cco.html"><i class="bi bi-building-add"></i><span>Cadastro de CCO</span></a></li>
+            <li><a href="historico.html"><i class="bi bi-clock-history"></i><span>Histórico</span></a></li>
+            <li class="somente-gestor"><a href="configuracoes.html"><i class="bi bi-gear"></i><span>Configurações</span></a></li>
+            <li class="item-sair">
+                <a href="#" onclick="deslogar()">
+                    <i class="bi bi-box-arrow-left"></i>
+                    <span>Sair da Conta</span>
+                </a>
+            </li>
+        </ul>
+    </nav>
+
+    <div class="area-direita">
+
+        <!-- 2. CABEÇALHO SUPERIOR -->
+        <header class="header">
+            <div class="logo">
+                <img src="assets/icon/LOGO .svg" alt="AquaShield">
+            </div>
+
+            <div class="usuario">
+                <strong id="b_usuario">Nome</strong>
+                <span id="b_cargo">Cargo</span>
+            </div>
+        </header>
+
+        <!-- 3. CONTEÚDO PRINCIPAL -->
+        <main class="conteudo">
+
+            <!-- Card de contextualização do módulo de CPU -->
+            <section class="card-introducao">
+                <span class="tag-modulo">Telemetria de Hardware • Servidores SCADA</span>
+                <h1>Monitoramento Detalhado de CPU</h1>
+                <p>
+                    Selecione abaixo um servidor cadastrado na Estação de Tratamento de Água (ETA) para acompanhar o
+                    comportamento do processador em janelas contínuas de 30 minutos (atualizadas a cada 5 segundos).
+                </p>
+                <ul class="lista-escopo">
+                    <li>
+                        <strong>Carga e Desempenho</strong>
+                        Utilização média, picos de processamento e distribuição de carga entre os núcleos lógicos.
+                    </li>
+                    <li>
+                        <strong>Frequência e Estabilidade</strong>
+                        Variação do clock (MHz) e detecção de quedas de desempenho (throttling) que possam comprometer a operação do sistema SCADA.
+                    </li>
+                </ul>
+            </section>
+
+            <!-- 4. TABELA DINÂMICA DE SERVIDORES CADASTRADOS -->
+            <section class="secao-maquinas">
+                <div class="cabecalho-secao">
+                    <h2>Servidores Cadastrados</h2>
+                    <div class="acoes-secao">
+                        <span id="contador_maquinas">Carregando...</span>
+                        <a href="maquinas.html" class="btn_cadastrar">Gerenciar Máquinas</a>
+                    </div>
+                </div>
+
+                <div class="tabela-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Máquina (Hostname)</th>
+                                <th>Função / Ambiente</th>
+                                <th>Situação</th>
+                                <th>Análise Individual</th>
+                            </tr>
+                        </thead>
+                        <!-- Preenchido via fetch no cpuMaquina.js -->
+                        <tbody id="tbody_maquinas_cpu">
+                            <tr>
+                                <td colspan="5" style="text-align: center; color: #6f8596;">
+                                    Carregando servidores cadastrados...
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+        </main>
+
+    </div>
+
+</body>
+
+</html>
