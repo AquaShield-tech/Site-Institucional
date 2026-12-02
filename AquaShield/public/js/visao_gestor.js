@@ -57,7 +57,13 @@ function elemento(id) {
 
 function buscarJson(rota) {
     return fetch(rota, { method: 'GET' }).then(function (resposta) {
-        if (!resposta.ok) throw new Error('HTTP ' + resposta.status);
+        if (!resposta.ok) {
+            // traz a mensagem do servidor (ex.: erro de SQL) para facilitar o diagnóstico
+            return resposta.text().then(function (corpo) {
+                throw new Error('HTTP ' + resposta.status + ' em ' + rota.split('?')[0] +
+                    (corpo ? ' - ' + corpo : ''));
+            });
+        }
         return resposta.json();
     });
 }
@@ -111,6 +117,7 @@ function modoTempoReal() {
 function marcarAtualizado(data, hora) {
     const caixa = elemento('gv_atualizado');
     caixa.classList.remove('erro');
+    caixa.title = '';
     caixa.classList.toggle('ao-vivo', modoTempoReal());
 
     // segundos só aparecem no tempo real
@@ -118,10 +125,12 @@ function marcarAtualizado(data, hora) {
     elemento('gv_atualizado_txt').textContent = 'Atualizado em: ' + data + ' • ' + horaTexto;
 }
 
-function marcarErro() {
+function marcarErro(detalhe) {
     elemento('gv_atualizado').classList.remove('ao-vivo');
     elemento('gv_atualizado').classList.add('erro');
     elemento('gv_atualizado_txt').textContent = 'Falha ao atualizar os dados';
+    // detalhe (quais blocos falharam e por quê) aparece ao passar o mouse
+    elemento('gv_atualizado').title = detalhe || '';
 }
 
 /* ---------- KPIs ---------- */
@@ -628,8 +637,8 @@ function preencherAlertas(alertas) {
 function carregarTudo(mostrarGiro) {
     const idEmpresa = sessionStorage.FK_EMPRESA;
 
-    if (!idEmpresa) {
-        marcarErro();
+    if (!idEmpresa || idEmpresa === 'undefined' || idEmpresa === 'null') {
+        marcarErro('FK_EMPRESA ausente na sessão. Faça login novamente.');
         exibirToast('Empresa não encontrada na sessão. Faça login novamente.', 'erro');
         return;
     }
@@ -642,30 +651,56 @@ function carregarTudo(mostrarGiro) {
     const base = '/gestor/';
     const q = '/' + idEmpresa + '?periodo=' + periodoAtual;
 
-    Promise.all([
-        buscarJson(base + 'kpis' + q),
-        buscarJson(base + 'processos' + q),
-        buscarJson(base + 'serie' + q),
-        buscarJson(base + 'infra' + q),
-        buscarJson(base + 'alertas' + q)
-    ])
-        .then(function (r) {
+    // cada bloco carrega de forma independente: se um falhar, os demais continuam aparecendo
+    const blocos = [
+        { nome: 'KPIs', rota: 'kpis' },
+        { nome: 'processos', rota: 'processos' },
+        { nome: 'série temporal', rota: 'serie' },
+        { nome: 'infraestrutura', rota: 'infra' },
+        { nome: 'alertas', rota: 'alertas' }
+    ];
+
+    Promise.allSettled(blocos.map(function (b) { return buscarJson(base + b.rota + q); }))
+        .then(function (resultados) {
             if (token !== requisicaoAtual) return; // resposta antiga (troca de período)
 
-            dadosAtuais = { periodo: periodoAtual, kpis: r[0], processos: r[1], serie: r[2], infra: r[3], alertas: r[4] };
-            preencherKpis(r[0]);
-            processosBrutos = r[1];
-            desenharMapa();
-            desenharRanking();
-            preencherSerie(r[2]);
-            preencherDisponibilidade(r[3]);
-            preencherAlertas(r[4]);
-        })
-        .catch(function (erro) {
-            if (token !== requisicaoAtual) return;
-            console.error('Erro ao carregar a visão do gestor:', erro);
-            marcarErro();
-            if (mostrarGiro) exibirToast('Não foi possível carregar os dados da visão geral.', 'erro');
+            const falhas = [];
+            const d = resultados.map(function (res, i) {
+                if (res.status === 'fulfilled') return res.value;
+                const msg = String(res.reason && res.reason.message ? res.reason.message : res.reason);
+                console.error('Erro ao carregar ' + blocos[i].nome + ':', msg);
+                falhas.push(blocos[i].nome + ' (' + msg + ')');
+                return null;
+            });
+
+            function seguro(nome, fn) {
+                try {
+                    fn();
+                } catch (erro) {
+                    console.error('Erro ao montar ' + nome + ':', erro);
+                    falhas.push(nome + ' (' + erro.message + ')');
+                }
+            }
+
+            if (d[0]) seguro('KPIs', function () { preencherKpis(d[0]); });
+            if (d[1]) {
+                processosBrutos = d[1];
+                seguro('mapa de calor', desenharMapa);
+                seguro('processos em destaque', desenharRanking);
+            }
+            if (d[2]) seguro('série temporal', function () { preencherSerie(d[2]); });
+            if (d[3]) seguro('infraestrutura', function () { preencherDisponibilidade(d[3]); });
+            if (d[4]) seguro('alertas', function () { preencherAlertas(d[4]); });
+
+            // o PDF só usa a carga completa
+            if (d.every(function (x) { return x !== null; })) {
+                dadosAtuais = { periodo: periodoAtual, kpis: d[0], processos: d[1], serie: d[2], infra: d[3], alertas: d[4] };
+            }
+
+            if (falhas.length) {
+                marcarErro(falhas.join('\n'));
+                if (mostrarGiro) exibirToast('Alguns dados não puderam ser carregados. Veja o console (F12) para detalhes.', 'erro');
+            }
         })
         .finally(function () {
             if (token === requisicaoAtual) {
