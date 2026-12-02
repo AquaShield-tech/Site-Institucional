@@ -1,5 +1,6 @@
 /* Visão Geral do Gestor — complementa dash_principal.css (mesma paleta do site) */
 :root {
+    --gv-lateral: 400px; /* largura da coluna da direita (KPI 4 + Destaques + Alertas) */
     --gv-azul: #0d84b2;
     --gv-escuro: #073442;
     --gv-ciano: #46bdd8;
@@ -98,7 +99,11 @@
 .gv-select-wrap select:focus-visible { outline: 2px solid var(--gv-azul); outline-offset: 2px; }
 
 /* ---------- KPIs (compactos, mesmo padrão dos cards do site) ---------- */
-.kpis { gap: 12px; }
+/* mesma grade das seções de baixo: 3 KPIs sobre a coluna da esquerda e o 4º KPI sobre a coluna lateral */
+.kpis {
+    gap: 12px;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) var(--gv-lateral);
+}
 
 .gv-kpi {
     display: grid;
@@ -163,7 +168,7 @@
 /* ---------- Grades ---------- */
 .gv-grade {
     display: grid;
-    grid-template-columns: 1fr 360px;
+    grid-template-columns: minmax(0, 1fr) var(--gv-lateral);
     grid-template-rows: minmax(0, 1fr);
     gap: 12px;
     flex: 1 1 0;
@@ -511,6 +516,11 @@
     .gv-kpi { grid-template-columns: minmax(0, 1fr) 76px; }
     .gv-kpi-icone { display: none; }
     .gv-spark { width: 76px; }
+}
+
+/* telas menores: coluna lateral mais estreita (KPIs e cards de baixo continuam alinhados, pois usam a mesma variável) */
+@media (max-width: 1500px) {
+    :root { --gv-lateral: 340px; }
 }
 
 /* telas baixas: mostra menos alertas para tudo caber sem rolagem */

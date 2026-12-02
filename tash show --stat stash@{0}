@@ -1,0 +1,344 @@
+[1mdiff --git a/AquaShield/.env.dev b/AquaShield/.env.dev[m
+[1mindex 9af9207..29d12e3 100644[m
+[1m--- a/AquaShield/.env.dev[m
+[1m+++ b/AquaShield/.env.dev[m
+[36m@@ -4,9 +4,14 @@[m [mDB_HOST=127.0.0.1[m
+ DB_DATABASE=aquashield[m
+ DB_USER=root[m
+ [m
+[31m-DB_PASSWORD=suasenha[m
+[32m+[m[32mDB_PASSWORD="@Timao123"[m
+ [m
+ DB_PORT=3306[m
+     [m
+ APP_PORT=3333[m
+[31m-APP_HOST=0.0.0.0[m
+\ No newline at end of file[m
+[32m+[m[32mAPP_HOST=0.0.0.0[m
+[32m+[m
+[32m+[m[32m# Envio do resumo em PDF para o Slack (veja src/python/README.md)[m
+[32m+[m[32mSLACK_BOT_TOKEN=[m
+[32m+[m[32mSLACK_CHANNEL_ID=[m
+[32m+[m[32m# PYTHON_CMD=python3[m
+[1mdiff --git a/AquaShield/app.js b/AquaShield/app.js[m
+[1mindex 544b9b0..f046e3d 100644[m
+[1m--- a/AquaShield/app.js[m
+[1m+++ b/AquaShield/app.js[m
+[36m@@ -23,6 +23,7 @@[m [mvar empresasRouter = require("./src/routes/empresas");[m
+ var maquinaRounter = require("./src/routes/maquina");[m
+ var ccoRouter = require("./src/routes/cco");[m
+ var visaoGeralRouter = require("./src/routes/visaoGeral");[m
+[32m+[m[32mvar gestorRouter = require("./src/routes/gestor");[m[41m[m
+ var configuracaoRouter = require("./src/routes/configuracao");[m
+ var historicoRouter = require("./src/routes/historico");[m
+ [m
+[36m@@ -41,6 +42,7 @@[m [mapp.use("/empresas", empresasRouter);[m
+ app.use("/maquina", maquinaRounter);[m
+ app.use("/cco", ccoRouter);[m
+ app.use("/visaoGeral", visaoGeralRouter);[m
+[32m+[m[32mapp.use("/gestor", gestorRouter);[m[41m[m
+ app.use("/configuracao", configuracaoRouter);[m
+ app.use("/historico", historicoRouter);[m
+ [m
+[1mdiff --git a/AquaShield/public/cadastro_cco.html b/AquaShield/public/cadastro_cco.html[m
+[1mindex 7234efd..c97d695 100644[m
+[1m--- a/AquaShield/public/cadastro_cco.html[m
+[1m+++ b/AquaShield/public/cadastro_cco.html[m
+[36m@@ -26,6 +26,7 @@[m
+             <ul>[m
+                 <li><a href="inicio.html"><i class="bi bi-house"></i><span>Início</span></a></li>[m
+                 <li><a href="dash_principal.html"><i class="bi bi-grid"></i><span>Visão geral</span></a></li>[m
+[32m+[m[32m                <li class="somente-gestor"><a href="visao_gestor.html"><i class="bi bi-speedometer2"></i><span>Visão do gestor</span></a></li>[m
+                 <li><a href="maquinas.html"><i class="bi bi-display"></i><span>Máquinas</span></a></li>[m
+                 <li><a href="suporte.html"><i class="bi bi-question-circle"></i><span>Suporte</span></a></li>[m
+                 <li><a href="funcionario.html"><i class="bi bi-person-plus"></i><span>Cadastro de funcionário</span></a></li>[m
+[1mdiff --git a/AquaShield/public/configuracoes.html b/AquaShield/public/configuracoes.html[m
+[1mindex 6c3ba5f..95fde7e 100644[m
+[1m--- a/AquaShield/public/configuracoes.html[m
+[1m+++ b/AquaShield/public/configuracoes.html[m
+[36m@@ -25,6 +25,7 @@[m
+             <ul>[m
+                 <li><a href="inicio.html"><i class="bi bi-house"></i><span>Início</span></a></li>[m
+                 <li><a href="dash_principal.html"><i class="bi bi-grid"></i><span>Visão geral</span></a></li>[m
+[32m+[m[32m                <li class="somente-gestor"><a href="visao_gestor.html"><i class="bi bi-speedometer2"></i><span>Visão do gestor</span></a></li>[m
+                 <li><a href="maquinas.html"><i class="bi bi-display"></i><span>Máquinas</span></a></li>[m
+                 <li><a href="suporte.html"><i class="bi bi-question-circle"></i><span>Suporte</span></a></li>[m
+                 <li><a href="funcionario.html"><i class="bi bi-person-plus"></i><span>Cadastro de funcionario</span></a>[m
+[1mdiff --git a/AquaShield/public/dash_principal.html b/AquaShield/public/dash_principal.html[m
+[1mindex efa72c2..695a2ff 100644[m
+[1m--- a/AquaShield/public/dash_principal.html[m
+[1m+++ b/AquaShield/public/dash_principal.html[m
+[36m@@ -28,6 +28,7 @@[m
+             <ul>[m
+                 <li><a href="inicio.html"><i class="bi bi-house"></i><span>Início</span></a></li>[m
+                 <li><a href="dash_principal.html"><i class="bi bi-grid"></i><span>Visão geral</span></a></li>[m
+[32m+[m[32m                <li class="somente-gestor"><a href="visao_gestor.html"><i class="bi bi-speedometer2"></i><span>Visão do gestor</span></a></li>[m
+                 <li><a href="maquinas.html"><i class="bi bi-display"></i><span>Máquinas</span></a></li>[m
+                 <li><a href="suporte.html"><i class="bi bi-question-circle"></i><span>Suporte</span></a></li>[m
+                 <li class="somente-gestor"><a href="funcionario.html"><i class="bi bi-person-plus"></i><span>Cadastro de[m
+[1mdiff --git a/AquaShield/public/dashboard.html b/AquaShield/public/dashboard.html[m
+[1mindex 2256948..b140622 100644[m
+[1m--- a/AquaShield/public/dashboard.html[m
+[1m+++ b/AquaShield/public/dashboard.html[m
+[36m@@ -27,6 +27,7 @@[m
+             <ul>[m
+                 <li><a href="inicio.html"><i class="bi bi-house"></i><span>Início</span></a></li>[m
+                 <li><a href="dash_principal.html"><i class="bi bi-grid"></i><span>Visão geral</span></a></li>[m
+[32m+[m[32m                <li class="somente-gestor"><a href="visao_gestor.html"><i class="bi bi-speedometer2"></i><span>Visão do gestor</span></a></li>[m
+                 <li><a href="maquinas.html"><i class="bi bi-display"></i><span>Máquinas</span></a></li>[m
+                 <li><a href="suporte.html"><i class="bi bi-question-circle"></i><span>Suporte</span></a></li>[m
+                 <li class="somente-gestor"><a href="funcionario.html"><i class="bi bi-person-plus"></i><span>Cadastro de funcionario</span></a></li>[m
+[1mdiff --git a/AquaShield/public/funcionario.html b/AquaShield/public/funcionario.html[m
+[1mindex 275461c..cb5edc2 100644[m
+[1m--- a/AquaShield/public/funcionario.html[m
+[1m+++ b/AquaShield/public/funcionario.html[m
+[36m@@ -25,6 +25,7 @@[m
+             <ul>[m
+                 <li><a href="inicio.html"><i class="bi bi-house"></i><span>Início</span></a></li>[m
+                 <li><a href="dash_principal.html"><i class="bi bi-grid"></i><span>Visão geral</span></a></li>[m
+[32m+[m[32m                <li class="somente-gestor"><a href="visao_gestor.html"><i class="bi bi-speedometer2"></i><span>Visão do gestor</span></a></li>[m
+                 <li><a href="maquinas.html"><i class="bi bi-display"></i><span>Máquinas</span></a></li>[m
+                 <li><a href="suporte.html"><i class="bi bi-question-circle"></i><span>Suporte</span></a></li>[m
+                 <li><a href="funcionario.html"><i class="bi bi-person-plus"></i><span>Cadastro de funcionário</span></a>[m
+[1mdiff --git a/AquaShield/public/historico.html b/AquaShield/public/historico.html[m
+[1mindex a0a484f..3128df6 100644[m
+[1m--- a/AquaShield/public/historico.html[m
+[1m+++ b/AquaShield/public/historico.html[m
+[36m@@ -24,6 +24,7 @@[m
+             <ul>[m
+                 <li><a href="inicio.html"><i class="bi bi-house"></i><span>Início</span></a></li>[m
+                 <li><a href="dash_principal.html"><i class="bi bi-grid"></i><span>Visão geral</span></a></li>[m
+[32m+[m[32m                <li class="somente-gestor"><a href="visao_gestor.html"><i class="bi bi-speedometer2"></i><span>Visão do gestor</span></a></li>[m
+                 <li><a href="maquinas.html"><i class="bi bi-display"></i><span>Máquinas</span></a></li>[m
+                 <li><a href="suporte.html"><i class="bi bi-question-circle"></i><span>Suporte</span></a></li>[m
+                 <li class="somente-gestor"><a href="funcionario.html"><i class="bi bi-person-plus"></i><span>Cadastro de funcionario</span></a></li>[m
+[1mdiff --git a/AquaShield/public/inicio.html b/AquaShield/public/inicio.html[m
+[1mindex 27f7f84..a4d53d5 100644[m
+[1m--- a/AquaShield/public/inicio.html[m
+[1m+++ b/AquaShield/public/inicio.html[m
+[36m@@ -28,6 +28,7 @@[m
+                 <ul>[m
+                 <li><a href="inicio.html"><i class="bi bi-house"></i><span>Início</span></a></li>[m
+                 <li><a href="dash_principal.html"><i class="bi bi-grid"></i><span>Visão geral</span></a></li>[m
+[32m+[m[32m                <li class="somente-gestor"><a href="visao_gestor.html"><i class="bi bi-speedometer2"></i><span>Visão do gestor</span></a></li>[m
+                 <li><a href="maquinas.html"><i class="bi bi-display"></i><span>Máquinas</span></a></li>[m
+                 <li><a href="suporte.html"><i class="bi bi-question-circle"></i><span>Suporte</span></a></li>[m
+                 <li class="somente-gestor"><a href="funcionario.html"><i class="bi bi-person-plus"></i><span>Cadastro de funcionario</span></a>[m
+[36m@@ -114,6 +115,17 @@[m
+ [m
+             <div class="cards_linha1">[m
+ [m
+[32m+[m[32m                <div class="card1 somente-gestor">[m
+[32m+[m[32m                    <div class="icone_card">[m
+[32m+[m[32m                        <i class="bi bi-speedometer2"></i>[m
+[32m+[m[32m                    </div>[m
+[32m+[m[32m                    <h3>Visão do gestor</h3>[m
+[32m+[m[32m                    <p>Veja o consumo de CPU e memória por[m
+[32m+[m[32m                        processo, o mapa de calor e o resumo[m
+[32m+[m[32m                        da disponibilidade da infraestrutura.</p>[m
+[32m+[m[32m                    <a href="visao_gestor.html">Acessar Visão do gestor →</a>[m
+[32m+[m[32m                </div>[m
+[32m+[m
+                 <div class="card1 somente-gestor">[m
+                     <div class="icone_card">[m
+                         <i class="bi bi-gear"></i>[m
+[1mdiff --git a/AquaShield/public/maquinas.html b/AquaShield/public/maquinas.html[m
+[1mindex 8eefb3e..901ae63 100644[m
+[1m--- a/AquaShield/public/maquinas.html[m
+[1m+++ b/AquaShield/public/maquinas.html[m
+[36m@@ -31,6 +31,7 @@[m
+             <ul>[m
+                 <li><a href="inicio.html"><i class="bi bi-house"></i><span>Início</span></a></li>[m
+                 <li><a href="dash_principal.html"><i class="bi bi-grid"></i><span>Visão geral</span></a></li>[m
+[32m+[m[32m                <li class="somente-gestor"><a href="visao_gestor.html"><i class="bi bi-speedometer2"></i><span>Visão do gestor</span></a></li>[m
+                 <li><a href="maquinas.html"><i class="bi bi-display"></i><span>Máquinas</span></a></li>[m
+                 <li><a href="suporte.html"><i class="bi bi-question-circle"></i><span>Suporte</span></a></li>[m
+                 <li class="somente-gestor"><a href="funcionario.html"><i class="bi bi-person-plus"></i><span>Cadastro de funcionario</span></a></li>[m
+[1mdiff --git a/AquaShield/public/suporte.html b/AquaShield/public/suporte.html[m
+[1mindex af39b64..b58c744 100644[m
+[1m--- a/AquaShield/public/suporte.html[m
+[1m+++ b/AquaShield/public/suporte.html[m
+[36m@@ -23,6 +23,7 @@[m
+             <ul>[m
+                 <li><a href="inicio.html"><i class="bi bi-house"></i><span>Início</span></a></li>[m
+                 <li><a href="dash_principal.html"><i class="bi bi-grid"></i><span>Visão geral</span></a></li>[m
+[32m+[m[32m                <li class="somente-gestor"><a href="visao_gestor.html"><i class="bi bi-speedometer2"></i><span>Visão do gestor</span></a></li>[m
+                 <li><a href="maquinas.html"><i class="bi bi-display"></i><span>Máquinas</span></a></li>[m
+                 <li><a href="suporte.html"><i class="bi bi-question-circle"></i><span>Suporte</span></a></li>[m
+                 <li class="somente-gestor"><a href="funcionario.html"><i class="bi bi-person-plus"></i><span>Cadastro de[m
+[1mdiff --git a/AquaShield/src/database/config.js b/AquaShield/src/database/config.js[m
+[1mindex 57d6cc6..eae6574 100644[m
+[1m--- a/AquaShield/src/database/config.js[m
+[1m+++ b/AquaShield/src/database/config.js[m
+[36m@@ -9,7 +9,7 @@[m [mvar mySqlConfig = {[m
+     port: process.env.DB_PORT[m
+ };[m
+ [m
+[31m-function executar(instrucao) {[m
+[32m+[m[32mfunction executar(instrucao, parametros) {[m[41m[m
+ [m
+     if (process.env.AMBIENTE_PROCESSO !== "producao" && process.env.AMBIENTE_PROCESSO !== "desenvolvimento") {[m
+         console.log("\nO AMBIENTE (produção OU desenvolvimento) NÃO FOI DEFINIDO EM .env OU dev.env OU app.js\n");[m
+[36m@@ -19,7 +19,8 @@[m [mfunction executar(instrucao) {[m
+     return new Promise(function (resolve, reject) {[m
+         var conexao = mysql.createConnection(mySqlConfig);[m
+         conexao.connect();[m
+[31m-        conexao.query(instrucao, function (erro, resultados) {[m
+[32m+[m[32m        var argsQuery = parametros === undefined ? [instrucao] : [instrucao, parametros];[m[41m[m
+[32m+[m[32m        argsQuery.push(function (erro, resultados) {[m[41m[m
+             conexao.end();[m
+             if (erro) {[m
+                 reject(erro);[m
+[36m@@ -27,6 +28,7 @@[m [mfunction executar(instrucao) {[m
+             console.log(resultados);[m
+             resolve(resultados);[m
+         });[m
+[32m+[m[32m        conexao.query.apply(conexao, argsQuery);[m[41m[m
+         conexao.on('error', function (erro) {[m
+             return ("ERRO NO MySQL SERVER: ", erro.sqlMessage);[m
+         });[m
+[1mdiff --git a/AquaShield/src/database/script-tabelas.sql b/AquaShield/src/database/script-tabelas.sql[m
+[1mindex 003d9cc..6cdbe06 100644[m
+[1m--- a/AquaShield/src/database/script-tabelas.sql[m
+[1m+++ b/AquaShield/src/database/script-tabelas.sql[m
+[36m@@ -1,88 +1,288 @@[m
+ DROP DATABASE IF EXISTS aquashield;[m
+[31m-CREATE DATABASE IF NOT EXISTS aquashield;[m
+[32m+[m[32mCREATE DATABASE aquashield;[m[41m[m
+ USE aquashield;[m
+ [m
+ CREATE TABLE empresa ([m
+[31m-    idEmpresa INT PRIMARY KEY AUTO_INCREMENT,[m
+[31m-    nome VARCHAR(100) NOT NULL,[m
+[31m-    cnpj CHAR(14),[m
+[31m-    email VARCHAR(50)[m
+[31m-); [m
+[32m+[m[32m    id INT NOT NULL AUTO_INCREMENT,[m[41m[m
+[32m+[m[32m    razao_social VARCHAR(100) NOT NULL,[m[41m[m
+[32m+[m[32m    nome_fantasia VARCHAR(100) NOT NULL,[m[41m[m
+[32m+[m[32m    cnpj CHAR(14) NOT NULL UNIQUE,[m[41m[m
+[32m+[m[32m    data_cadastro DATETIME NOT NULL,[m[41m[m
+[32m+[m[32m    PRIMARY KEY (id)[m[41m[m
+[32m+[m[32m);[m[41m[m
+ [m
+[31m-CREATE TABLE CCO ([m
+[31m-idCCO INT PRIMARY KEY AUTO_INCREMENT,[m
+[31m-nome VARCHAR(150),[m
+[31m-pais VARCHAR(100),[m
+[31m-estado VARCHAR(100),[m
+[31m-cep CHAR(8),[m
+[31m-FkEmpresa INT,[m
+[31m-CONSTRAINT fkCCOempresa FOREIGN KEY(fkEmpresa) REFERENCES empresa(idEmpresa)[m
+[32m+[m[32mCREATE TABLE cargo ([m[41m[m
+[32m+[m[32m    id INT NOT NULL AUTO_INCREMENT,[m[41m[m
+[32m+[m[32m    nome VARCHAR(45) NOT NULL,[m[41m[m
+[32m+[m[32m    PRIMARY KEY (id)[m[41m[m
+ );[m
+ [m
+[31m-CREATE TABLE ETA([m
+[31m-idETA INT PRIMARY KEY AUTO_INCREMENT,[m
+[31m-pais VARCHAR(100),[m
+[31m-numero VARCHAR(150),[m
+[31m-estado VARCHAR(100),[m
+[31m-rua VARCHAR(50),[m
+[31m-CEP CHAR(8),[m
+[31m-fkCCO INT ,[m
+[31m-CONSTRAINT fkCCOETA FOREIGN KEY(fkCCO) REFERENCES CCO(idCCO)[m
+[32m+[m[32mCREATE TABLE medida ([m[41m[m
+[32m+[m[32m    id INT NOT NULL AUTO_INCREMENT,[m[41m[m
+[32m+[m[32m    unidade_medida VARCHAR(45) NOT NULL,[m[41m[m
+[32m+[m[32m    PRIMARY KEY (id)[m[41m[m
+ );[m
+ [m
+[32m+[m[32mCREATE TABLE status_maquina ([m[41m[m
+[32m+[m[32m    id INT NOT NULL AUTO_INCREMENT,[m[41m[m
+[32m+[m[32m    estado VARCHAR(15) NOT NULL,[m[41m[m
+[32m+[m[32m    PRIMARY KEY (id)[m[41m[m
+[32m+[m[32m);[m[41m[m
+[32m+[m[41m[m
+[32m+[m[32mCREATE TABLE descricao_alerta ([m[41m[m
+[32m+[m[32m    id INT NOT NULL AUTO_INCREMENT,[m[41m[m
+[32m+[m[32m    status_alerta VARCHAR(45) NOT NULL,[m[41m[m
+[32m+[m[32m    PRIMARY KEY (id)[m[41m[m
+[32m+[m[32m);[m[41m[m
+[32m+[m[41m[m
+[32m+[m[32mCREATE TABLE definicao_alerta ([m[41m[m
+[32m+[m[32m    id INT NOT NULL AUTO_INCREMENT,[m[41m[m
+[32m+[m[32m    valor_limite DECIMAL(10,2) NOT NULL,[m[41m[m
+[32m+[m[32m    fk_alerta_descricao INT NOT NULL,[m[41m[m
+[32m+[m[32m    PRIMARY KEY (id),[m[41m[m
+[32m+[m[32m    CONSTRAINT fk_definicao_descricao FOREIGN KEY (fk_alerta_descricao) REFERENCES descricao_alerta (id)[m[41m[m
+[32m+[m[32m);[m[41m[m
+ [m
+ CREATE TABLE usuario ([m
+[31m-idUsuario INT PRIMARY KEY AUTO_INCREMENT,[m
+[31m-nome VARCHAR(50),[m
+[31m-email VARCHAR(50),[m
+[31m-senha VARCHAR(50),[m
+[31m-cargo VARCHAR(100)NOT NULL CHECK (cargo IN ("Gestor", "Técnico", "Controlador")),[m
+[31m-fkCCO int,[m
+[31m-fkEmpresa INT,[m
+[31m-fkETA INT,[m
+[31m-CONSTRAINT fkUsuarioCCO FOREIGN KEY (fkCCO) REFERENCES CCO(idCCO),[m
+[31m-CONSTRAINT fkUsuarioEmpresa FOREIGN KEY (fkEmpresa) REFERENCES empresa(idEmpresa),[m
+[31m-CONSTRAINT fkUsuarioETA FOREIGN KEY (fkETA) REFERENCES ETA(idETA)[m
+[32m+[m[32m    id INT NOT NULL AUTO_INCREMENT,[m[41m[m
+[32m+[m[32m    nome VARCHAR(100) NOT NULL,[m[41m[m
+[32m+[m[32m    email VARCHAR(50) NOT NULL UNIQUE,[m[41m[m
+[32m+[m[32m    senha VARCHAR(100) NOT NULL,[m[41m[m
+[32m+[m[32m    telefone VARCHAR(11) NULL UNIQUE,[m[41m[m
+[32m+[m[32m    data_cadastro DATETIME NOT NULL,[m[41m[m
+[32m+[m[32m    status_atual VARCHAR(15) NOT NULL,[m[41m[m
+[32m+[m[32m    fk_empresa INT NOT NULL,[m[41m[m
+[32m+[m[32m    fk_cargo INT NOT NULL,[m[41m[m
+[32m+[m[32m    PRIMARY KEY (id),[m[41m[m
+[32m+[m[32m    CONSTRAINT fk_usuario_empresa FOREIGN KEY (fk_empresa) REFERENCES empresa (id),[m[41m[m
+[32m+[m[32m    CONSTRAINT fk_usuario_cargo FOREIGN KEY (fk_cargo) REFERENCES cargo (id)[m[41m[m
+[32m+[m[32m);[m[41m[m
+[32m+[m[41m[m
+[32m+[m[32mCREATE TABLE cco ([m[41m[m
+[32m+[m[32m    id INT NOT NULL AUTO_INCREMENT,[m[41m[m
+[32m+[m[32m    nome VARCHAR(150) NOT NULL,[m[41m[m
+[32m+[m[32m    pais VARCHAR(100) NOT NULL,[m[41m[m
+[32m+[m[32m    cep CHAR(8) NOT NULL,[m[41m[m
+[32m+[m[32m    uf CHAR(2) NOT NULL,[m[41m[m
+[32m+[m[32m    fk_empresa INT NOT NULL,[m[41m[m
+[32m+[m[32m    ativo TINYINT(1) NOT NULL DEFAULT 1,[m[41m[m
+[32m+[m[32m    PRIMARY KEY (id),[m[41m[m
+[32m+[m[32m    CONSTRAINT fk_cco_empresa FOREIGN KEY (fk_empresa) REFERENCES empresa (id)[m[41m[m
+ );[m
+ [m
+[32m+[m[32mCREATE TABLE tipo_componente ([m[41m[m
+[32m+[m[32m    id INT NOT NULL AUTO_INCREMENT,[m[41m[m
+[32m+[m[32m    tipo VARCHAR(30) NOT NULL,[m[41m[m
+[32m+[m[32m    fk_medida INT NOT NULL,[m[41m[m
+[32m+[m[32m    PRIMARY KEY (id),[m[41m[m
+[32m+[m[32m    CONSTRAINT fk_tipo_componente_medida FOREIGN KEY (fk_medida) REFERENCES medida (id)[m[41m[m
+[32m+[m[32m);[m[41m[m
+ [m
+[31m-CREATE TABLE maquina([m
+[31m-idMaquina INT PRIMARY KEY AUTO_INCREMENT,[m
+[31m-numeracao VARCHAR(100),[m
+[31m-IPMac CHAR(12),[m
+[31m-fkETA INT,[m
+[31m-CONSTRAINT fkMaquinaETA FOREIGN KEY (fkETA) REFERENCES ETA(idETA));[m
+[32m+[m[32mCREATE TABLE eta ([m[41m[m
+[32m+[m[32m    id INT NOT NULL AUTO_INCREMENT,[m[41m[m
+[32m+[m[32m    pais VARCHAR(100) NOT NULL,[m[41m[m
+[32m+[m[32m    uf CHAR(2) NOT NULL,[m[41m[m
+[32m+[m[32m    cep CHAR(8) NOT NULL,[m[41m[m
+[32m+[m[32m    fk_cco INT NOT NULL,[m[41m[m
+[32m+[m[32m    PRIMARY KEY (id),[m[41m[m
+[32m+[m[32m    CONSTRAINT fk_eta_cco FOREIGN KEY (fk_cco) REFERENCES cco (id)[m[41m[m
+[32m+[m[32m);[m[41m[m
+ [m
+[32m+[m[32mCREATE TABLE componente ([m[41m[m
+[32m+[m[32m    id INT NOT NULL AUTO_INCREMENT,[m[41m[m
+[32m+[m[32m    valor_maximo DOUBLE NOT NULL,[m[41m[m
+[32m+[m[32m    fk_tipoComponente INT NOT NULL,[m[41m[m
+[32m+[m[32m    fk_definicaoAlerta INT NOT NULL,[m[41m[m
+[32m+[m[32m    fk_definicaoAlertaCritico INT NULL,[m[41m[m
+[32m+[m[32m    PRIMARY KEY (id),[m[41m[m
+[32m+[m[32m    CONSTRAINT fk_componente_tipoComponente FOREIGN KEY (fk_tipoComponente) REFERENCES tipo_componente (id),[m[41m[m
+[32m+[m[32m    CONSTRAINT fk_componente_definicaoAlerta FOREIGN KEY (fk_definicaoAlerta) REFERENCES definicao_alerta (id),[m[41m[m
+[32m+[m[32m    CONSTRAINT fk_componente_definicaoAlertaCritico FOREIGN KEY (fk_definicaoAlertaCritico) REFERENCES definicao_alerta (id)[m
