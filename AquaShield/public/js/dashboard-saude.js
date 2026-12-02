@@ -1,10 +1,22 @@
-document.addEventListener("DOMContentLoaded", () => {
 
-    let graficoTemperatura;
-    let graficoAvisos;
+document.addEventListener("DOMContentLoaded", async () => {
 
     // ==========================================
-    // 1. FUNÇÕES AUXILIARES
+    // 1. CONFIGURAÇÕES
+    // ==========================================
+
+    const INTERVALO = 5000;
+    const LIMITE_DESATUALIZACAO = 90000;
+
+    let graficoTemperatura = null;
+
+    const rodapeGrafico = document.querySelector(
+        ".chart-footnote"
+    );
+
+
+    // ==========================================
+    // 2. FUNÇÕES AUXILIARES
     // ==========================================
 
     function atualizarTexto(id, valor) {
@@ -15,6 +27,7 @@ document.addEventListener("DOMContentLoaded", () => {
             elemento.textContent = valor;
         }
     }
+
 
     function atualizarStatus(id, status) {
 
@@ -35,29 +48,51 @@ document.addEventListener("DOMContentLoaded", () => {
 
             elemento.classList.add("critical");
 
-        } else if (status === "Alerta") {
+        } else if (
+            status === "Alerta" ||
+            status === "Atenção"
+        ) {
 
             elemento.classList.add("warning");
 
         } else if (
             status === "Indeterminado" ||
-            status === "Sem limite definido"
+            status === "Sem limite definido" ||
+            status === "Indisponível" ||
+            status === "--"
         ) {
 
             elemento.classList.add("unavailable");
+
+        } else {
+
+            elemento.classList.add("neutral");
         }
     }
 
 
+    function numeroValido(valor) {
+
+        return valor !== null &&
+               valor !== undefined &&
+               Number.isFinite(Number(valor));
+    }
+
+
     // ==========================================
-    // 2. ATUALIZAÇÃO DAS KPIs
+    // 3. ATUALIZAÇÃO DAS KPIs
     // ==========================================
 
     function atualizarKpis(dados) {
 
+        // ESTADO GERAL SMART
+
+        const estadoSmart =
+            dados.estado_smart || "Indeterminado";
+
         atualizarTexto(
             "smartValue",
-            dados.estado_smart
+            estadoSmart
         );
 
         atualizarTexto(
@@ -67,152 +102,231 @@ document.addEventListener("DOMContentLoaded", () => {
 
         atualizarStatus(
             "smartStatus",
-            dados.estado_smart
+            estadoSmart
         );
 
 
-        // Temperatura máxima
+        // TEMPERATURA MÁXIMA
 
         atualizarTexto(
             "temperatureValue",
-            dados.temperatura_maxima == null
-                ? "--"
-                : `${dados.temperatura_maxima} °C`
+
+            numeroValido(dados.temperatura_maxima)
+
+                ? `${dados.temperatura_maxima} °C`
+
+                : "--"
         );
 
         atualizarStatus(
             "temperatureStatus",
-            dados.estado_temperatura
+
+            numeroValido(dados.temperatura_maxima)
+
+                ? dados.estado_temperatura_maxima ||
+                    "Indeterminado"
+
+                : "Indeterminado"
         );
 
         const detalheTemperatura = document
             .getElementById("temperatureValue")
-            .closest(".kpi-card")
-            .querySelector(".kpi-detail");
+            ?.closest(".kpi-card")
+            ?.querySelector(".kpi-detail");
 
-        detalheTemperatura.textContent =
-            dados.temperatura_atual == null
-                ? "Temperatura atual indisponível"
-                : `Temperatura atual: ${dados.temperatura_atual} °C`;
+        if (detalheTemperatura) {
+
+            detalheTemperatura.textContent =
+
+                numeroValido(dados.temperatura_atual)
+
+                    ? `Temperatura atual: ${dados.temperatura_atual} °C`
+
+                    : "Temperatura atual indisponível";
+        }
 
 
-        // Horas de funcionamento
+        // HORAS DE FUNCIONAMENTO
 
         atualizarTexto(
             "hoursValue",
-            dados.horas_funcionamento == null
-                ? "--"
-                : `${Number(
+
+            numeroValido(dados.horas_funcionamento)
+
+                ? `${Number(
                     dados.horas_funcionamento
                 ).toLocaleString("pt-BR")} h`
+
+                : "--"
         );
     }
 
 
     // ==========================================
-    // 3. GRÁFICO DE TEMPERATURA
+    // 4. GRÁFICO DE TEMPERATURA
     // ==========================================
 
     function atualizarGraficoTemperatura(historico) {
 
-        const labels = historico.map(item =>
-            new Date(item.horario).toLocaleTimeString("pt-BR")
+        const registros = historico.filter(item =>
+
+            Number.isFinite(
+                new Date(item.data_hora).getTime()
+            )
         );
 
-        const temperaturas = historico.map(
-            item => item.temperatura
+        const labels = registros.map(item =>
+
+            new Date(
+                item.data_hora
+            ).toLocaleTimeString("pt-BR", {
+
+                hour: "2-digit",
+                minute: "2-digit",
+                second: "2-digit"
+            })
         );
+
+        const temperaturas = registros.map(item =>
+
+            numeroValido(item.temperatura)
+
+                ? Number(item.temperatura)
+
+                : null
+        );
+
+
+        // CRIAR GRÁFICO
 
         if (!graficoTemperatura) {
 
-            graficoTemperatura = new Chart(
-                document.getElementById("healthChart"),
-                {
-                    type: "line",
+            const canvas = document.getElementById(
+                "healthChart"
+            );
 
-                    data: {
+            if (!canvas) {
 
-                        labels: labels,
+                console.error(
+                    "Canvas de temperatura não encontrado."
+                );
 
-                        datasets: [{
+                return;
+            }
 
-                            label: "Temperatura do disco",
+            graficoTemperatura = new Chart(canvas, {
 
-                            data: temperaturas,
+                type: "line",
 
-                            borderColor: "#1687a8",
+                data: {
 
-                            backgroundColor:
-                                "rgba(22, 135, 168, 0.10)",
+                    labels: labels,
 
-                            borderWidth: 3,
+                    datasets: [{
 
-                            fill: true,
+                        label: "Temperatura do disco",
 
-                            tension: 0.35,
+                        data: temperaturas,
 
-                            pointRadius: 3,
+                        borderColor: "#1687a8",
 
-                            pointHoverRadius: 5,
+                        backgroundColor:
+                            "rgba(22, 135, 168, 0.10)",
 
-                            pointBackgroundColor: "#1687a8",
+                        borderWidth: 3,
 
-                            pointBorderColor: "#ffffff",
+                        fill: true,
 
-                            pointBorderWidth: 2
+                        tension: 0.35,
 
-                        }]
+                        pointRadius: 3,
+
+                        pointHoverRadius: 5,
+
+                        pointBackgroundColor: "#1687a8",
+
+                        pointBorderColor: "#ffffff",
+
+                        pointBorderWidth: 2,
+
+                        spanGaps: false
+
+                    }]
+                },
+
+                options: {
+
+                    responsive: true,
+
+                    maintainAspectRatio: false,
+
+                    animation: false,
+
+                    plugins: {
+
+                        legend: {
+                            display: false
+                        },
+
+                        tooltip: {
+
+                            callbacks: {
+
+                                label: function (contexto) {
+
+                                    return `Temperatura: ${contexto.parsed.y} °C`;
+                                }
+                            }
+                        }
                     },
 
-                    options: {
+                    scales: {
 
-                        responsive: true,
+                        y: {
 
-                        maintainAspectRatio: false,
+                            min: 0,
 
-                        plugins: {
+                            suggestedMax: 100,
 
-                            legend: {
-                                display: false
+                            title: {
+
+                                display: true,
+
+                                text: "Temperatura (°C)"
+                            },
+
+                            ticks: {
+
+                                stepSize: 10,
+
+                                callback: valor =>
+                                    `${valor} °C`
+                            },
+
+                            grid: {
+
+                                color: "#edf1f4"
                             }
                         },
 
-                        scales: {
+                        x: {
 
-                            y: {
+                            grid: {
 
-                                min: 0,
-                                suggestedMax: 100,
-
-                                title: {
-                                    display: true,
-                                    text: "Temperatura (°C)"
-                                },
-
-                                ticks: {
-                                    stepSize: 10,
-                                    callback: valor => `${valor} °C`
-                                },
-
-                                grid: {
-                                    color: "#edf1f4"
-                                }
+                                display: false
                             },
 
-                            x: {
+                            ticks: {
 
-                                grid: {
-                                    display: false
-                                },
-
-                                ticks: {
-                                    maxTicksLimit: 8
-                                }
+                                maxTicksLimit: 8
                             }
                         }
                     }
                 }
-            );
+            });
+
+
+        // ATUALIZAR GRÁFICO EXISTENTE
 
         } else {
 
@@ -227,147 +341,10 @@ document.addEventListener("DOMContentLoaded", () => {
 
 
     // ==========================================
-    // 4. TEXTO CENTRAL DOS AVISOS
+    // 5. TRATAMENTO DE DADOS INDISPONÍVEIS
     // ==========================================
 
-    const textoCentro = {
-
-        id: "textoCentro",
-
-        afterDraw(chart) {
-
-            const dados = chart.data.datasets[0].data;
-
-            const total = dados.reduce(
-                (soma, valor) => soma + valor,
-                0
-            );
-
-            const ctx = chart.ctx;
-            const area = chart.chartArea;
-
-            const x = (area.left + area.right) / 2;
-            const y = (area.top + area.bottom) / 2;
-
-            ctx.save();
-
-            ctx.textAlign = "center";
-            ctx.textBaseline = "middle";
-
-            ctx.fillStyle = "#112d40";
-            ctx.font = "600 28px Inter";
-
-            ctx.fillText(
-                chart.dadosDisponiveis ? total : "--",
-                x,
-                y - 8
-            );
-
-            ctx.fillStyle = "#6f8392";
-            ctx.font = "400 12px Inter";
-
-            ctx.fillText(
-                chart.dadosDisponiveis
-                    ? (chart.avaliacaoParcial
-                        ? "parcial"
-                        : "avisos")
-                    : "Sem dados",
-                x,
-                y + 16
-            );
-
-            ctx.restore();
-        }
-    };
-
-
-    // ==========================================
-    // 5. GRÁFICO DE AVISOS
-    // ==========================================
-
-    function atualizarGraficoAvisos(avisos, disponiveis) {
-
-        const valores = [
-            avisos.criticos,
-            avisos.alertas
-        ];
-
-        if (!graficoAvisos) {
-
-            graficoAvisos = new Chart(
-                document.getElementById("healthWarningsChart"),
-                {
-
-                    type: "doughnut",
-
-                    data: {
-
-                        labels: ["Crítico", "Alerta"],
-
-                        datasets: [{
-
-                            data: valores,
-
-                            backgroundColor: [
-                                "#dc2626",
-                                "#f59e0b"
-                            ],
-
-                            borderColor: "#ffffff",
-
-                            borderWidth: 2
-                        }]
-                    },
-
-                    options: {
-
-                        responsive: true,
-
-                        maintainAspectRatio: false,
-
-                        cutout: "68%",
-
-                        plugins: {
-
-                            legend: {
-
-                                position: "bottom",
-
-                                labels: {
-
-                                    usePointStyle: true,
-
-                                    boxWidth: 8,
-
-                                    font: {
-                                        family: "Inter",
-                                        size: 12
-                                    }
-                                }
-                            }
-                        }
-                    },
-
-                    plugins: [textoCentro]
-                }
-            );
-
-        }
-
-        graficoAvisos.dadosDisponiveis = disponiveis;
-        graficoAvisos.avaliacaoParcial = avisos.parcial;
-
-        graficoAvisos.data.datasets[0].data = valores;
-
-        graficoAvisos.update("none");
-    }
-
-
-    // ==========================================
-    // 6. TRATAMENTO DE DADOS INDISPONÍVEIS
-    // ==========================================
-
-    function mostrarIndisponivel() {
+    function mostrarIndisponivel(mensagem) {
 
         atualizarKpis({
 
@@ -377,70 +354,209 @@ document.addEventListener("DOMContentLoaded", () => {
 
             temperatura_atual: null,
 
-            estado_temperatura: "Indeterminado",
+            estado_temperatura_maxima: "Indeterminado",
 
             horas_funcionamento: null
         });
 
-        atualizarGraficoTemperatura([]);
+        atualizarTexto(
+            "smartDetail",
+            "Captura indisponível ou desatualizada"
+        );
 
-        atualizarGraficoAvisos({
-            criticos: 0,
-            alertas: 0,
-            parcial: true
-        }, false);
+        if (graficoTemperatura) {
+
+            atualizarGraficoTemperatura([]);
+        }
+
+        if (rodapeGrafico) {
+
+            rodapeGrafico.textContent = mensagem;
+        }
     }
 
 
     // ==========================================
-    // 7. BUSCAR DADOS DO PYTHON
+    // 6. IDENTIFICAR EMPRESA E MÁQUINA
+    // ==========================================
+
+    if (!window.contextoDisco) {
+
+        mostrarIndisponivel(
+            "Aguardando integração do seletor de máquinas."
+        );
+
+        return;
+    }
+
+    const contexto = await window.contextoDisco;
+
+    if (!contexto) {
+
+        mostrarIndisponivel(
+            "Selecione uma máquina para iniciar o monitoramento."
+        );
+
+        return;
+    }
+
+    const { idEmpresa, idMaquina } = contexto;
+
+
+    // ==========================================
+    // 7. VERIFICAR HORÁRIO DA CAPTURA
+    // ==========================================
+
+    function capturaAtualizada(dataHora) {
+
+        if (!dataHora) {
+
+            return false;
+        }
+
+        const ultimaCaptura = Date.parse(dataHora);
+
+        if (!Number.isFinite(ultimaCaptura)) {
+
+            return false;
+        }
+
+        const diferenca = Date.now() - ultimaCaptura;
+
+        return diferenca >= -30000 &&
+               diferenca <= LIMITE_DESATUALIZACAO;
+    }
+
+
+    // ==========================================
+    // 8. BUSCAR KPIs NO MYSQL PELA API
     // ==========================================
 
     async function buscarDados() {
 
         try {
 
-            const resposta = await fetch(
-                "./data/saude-disco.json",
+            const respostaKpis = await fetch(
+
+                `/disco/saude/kpis/${idEmpresa}/${idMaquina}`,
+
                 {
                     cache: "no-store"
                 }
             );
 
-            if (!resposta.ok) {
-                throw new Error("Dados indisponíveis");
-            }
 
-            const dados = await resposta.json();
-
-            const ultimaCaptura = Date.parse(
-                dados.ultima_captura
-            );
+            // MÁQUINA SEM CAPTURAS
 
             if (
-                !Number.isFinite(ultimaCaptura) ||
-                Date.now() - ultimaCaptura > 90000
+                respostaKpis.status === 404 ||
+                respostaKpis.status === 204
             ) {
 
-                throw new Error("Captura desatualizada");
+                mostrarIndisponivel(
+                    "Nenhuma captura de saúde encontrada para esta máquina."
+                );
+
+                return;
             }
+
+
+            // ERRO NA API
+
+            if (!respostaKpis.ok) {
+
+                throw new Error(
+                    "Erro ao consultar KPIs de saúde."
+                );
+            }
+
+            const dados = await respostaKpis.json();
+
+
+            // VERIFICAR CAPTURA
+
+            if (!capturaAtualizada(dados.data_hora)) {
+
+                mostrarIndisponivel(
+                    "Captura de saúde desatualizada ou horário inválido. Verifique o monitoramento."
+                );
+
+                return;
+            }
+
+
+            // ATUALIZAR KPIs
 
             atualizarKpis(dados);
 
-            atualizarGraficoTemperatura(
-                dados.historico_temperatura
-            );
 
-            const disponiveis =
-                dados.estado_smart !== "Indeterminado" ||
-                ["Normal", "Alerta", "Crítico"].includes(
-                    dados.estado_temperatura
+            // ==========================================
+            // 9. BUSCAR HISTÓRICO DE TEMPERATURA
+            // ==========================================
+
+            const idComponente = dados.id_componente;
+
+            try {
+
+                const respostaHistorico = await fetch(
+
+                    `/disco/saude/historico/${idEmpresa}/${idMaquina}/${idComponente}`,
+
+                    {
+                        cache: "no-store"
+                    }
                 );
 
-            atualizarGraficoAvisos(
-                dados.avisos,
-                disponiveis
-            );
+                if (!respostaHistorico.ok) {
+
+                    throw new Error(
+                        "Erro ao consultar histórico de temperatura."
+                    );
+                }
+
+                const historico =
+                    await respostaHistorico.json();
+
+                if (!Array.isArray(historico)) {
+
+                    throw new Error(
+                        "Histórico de temperatura inválido."
+                    );
+                }
+
+                atualizarGraficoTemperatura(historico);
+
+
+                // ATUALIZAR RODAPÉ
+
+                if (rodapeGrafico) {
+
+                    const ultimaCaptura = new Date(
+                        dados.data_hora
+                    ).toLocaleString("pt-BR");
+
+                    rodapeGrafico.textContent =
+                        `Dados reais da máquina monitorada. Última captura: ${ultimaCaptura}. SMART indisponível deve ser apresentado como indeterminado, não como saudável.`;
+                }
+
+            } catch (erro) {
+
+                console.error(
+                    "Erro no gráfico de temperatura:",
+                    erro
+                );
+
+                if (graficoTemperatura) {
+
+                    atualizarGraficoTemperatura([]);
+                }
+
+                if (rodapeGrafico) {
+
+                    rodapeGrafico.textContent =
+                        "Não foi possível consultar o histórico de temperatura.";
+                }
+            }
 
         } catch (erro) {
 
@@ -449,17 +565,24 @@ document.addEventListener("DOMContentLoaded", () => {
                 erro
             );
 
-            mostrarIndisponivel();
+            mostrarIndisponivel(
+                "Não foi possível consultar os dados de saúde da máquina."
+            );
+
+        } finally {
+
+            setTimeout(
+                buscarDados,
+                INTERVALO
+            );
         }
     }
 
 
     // ==========================================
-    // 8. INICIALIZAÇÃO
+    // 10. INICIALIZAÇÃO
     // ==========================================
 
     buscarDados();
-
-    setInterval(buscarDados, 5000);
 
 });
