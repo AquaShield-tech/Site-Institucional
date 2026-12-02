@@ -1,3 +1,4 @@
+
 /* ========================================
    CONFIGURAÇÕES GERAIS
 ======================================== */
@@ -38,6 +39,7 @@ body {
 #control-menu {
     display: none;
 }
+
 
 /* ========================================
    NAVBAR ORIGINAL AQUASHIELD
@@ -118,6 +120,7 @@ body {
     line-height: 1;
 }
 
+
 /* ========================================
    ÁREA DIREITA
 ======================================== */
@@ -129,6 +132,7 @@ body {
     min-width: 0;
     min-height: 0;
 }
+
 
 /* ========================================
    HEADER ORIGINAL
@@ -170,6 +174,7 @@ body {
     font-size: 10px;
     margin-top: 4px;
 }
+
 
 /* ========================================
    CONTEÚDO DA DASHBOARD
@@ -216,6 +221,66 @@ body {
     font-size: 11px;
     margin-top: 4px;
 }
+
+
+/* ========================================
+   SELETOR DE MÁQUINAS
+======================================== */
+
+.selecao-maquina {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    width: 100%;
+    max-width: 340px;
+    flex-shrink: 0;
+}
+
+.selecao-maquina label {
+    color: var(--text);
+    font-size: 11px;
+    font-weight: 600;
+}
+
+#seletorMaquina {
+    width: 100%;
+    min-height: 36px;
+    padding: 8px 12px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background-color: var(--surface);
+    color: var(--text);
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: border-color 0.2s;
+}
+
+#seletorMaquina:not(:disabled):hover {
+    border-color: var(--blue);
+}
+
+#seletorMaquina:focus-visible {
+    outline: 2px solid var(--blue);
+    outline-offset: 2px;
+}
+
+#seletorMaquina:disabled {
+    background-color: #eef2f4;
+    color: var(--muted);
+    cursor: not-allowed;
+}
+
+#mensagemMaquina {
+    font-size: 11px;
+    color: var(--muted);
+    line-height: 1.4;
+}
+
+#mensagemMaquina:empty {
+    display: none;
+}
+
 
 /* ========================================
    ABAS OCUPAÇÃO E SAÚDE
@@ -278,6 +343,7 @@ body {
     display: none !important;
 }
 
+
 /* ========================================
    GRID DAS KPIs
 ======================================== */
@@ -295,6 +361,7 @@ body {
 .health-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
 }
+
 
 /* ========================================
    CARDS DAS KPIs
@@ -355,6 +422,7 @@ body {
     line-height: 1.3;
 }
 
+
 /* ========================================
    STATUS DAS KPIs
 ======================================== */
@@ -393,6 +461,7 @@ body {
     color: #687984;
 }
 
+
 /* ========================================
    DISTRIBUIÇÃO DOS GRÁFICOS
 ======================================== */
@@ -406,6 +475,7 @@ body {
     min-height: 300px;
     align-items: stretch;
 }
+
 
 /* ========================================
    CARD DO GRÁFICO PRINCIPAL
@@ -443,6 +513,7 @@ body {
     font-size: 10px;
     margin-top: 4px;
 }
+
 
 /* ========================================
    LEGENDA DO GRÁFICO PRINCIPAL
@@ -483,6 +554,7 @@ body {
     background: #4c2cdd;
 }
 
+
 /* ========================================
    DIMENSIONAMENTO DO GRÁFICO PRINCIPAL
 ======================================== */
@@ -503,6 +575,7 @@ body {
     height: 100% !important;
 }
 
+
 /* ========================================
    OBSERVAÇÕES DOS GRÁFICOS
 ======================================== */
@@ -515,6 +588,7 @@ body {
     line-height: 1.45;
     flex-shrink: 0;
 }
+
 
 /* ========================================
    CARD DE QUANTIDADE DE AVISOS
@@ -561,6 +635,7 @@ body {
     height: 100% !important;
 }
 
+
 /* ========================================
    RODAPÉ
 ======================================== */
@@ -574,6 +649,7 @@ body {
     padding: 2px 2px 0;
     flex-shrink: 0;
 }
+
 
 /* ========================================
    RESPONSIVIDADE - TABLETS
@@ -615,6 +691,7 @@ body {
         height: 300px;
     }
 }
+
 
 /* ========================================
    RESPONSIVIDADE - CELULARES

@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="pt-BR">
 
@@ -12,8 +13,9 @@
 
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script src="./js/sessao.js" defer></script>
-    <script src="./js/teste-ocupacao.js" defer></script>
+    <script src="./js/dashboard-ocupacao.js" defer></script>
     <script src="./js/dashboard-avisos.js" defer></script>
+    <script src="./js/dashboard-disco-contexto.js" defer></script>
 </head>
 
 <body onload="validarSessao()">
@@ -127,6 +129,26 @@
                     </div>
                 </div>
 
+                <!-- SELETOR DE MÁQUINAS -->
+
+                <div class="selecao-maquina">
+
+                    <label for="seletorMaquina">
+                        Máquina monitorada
+                    </label>
+
+                    <select id="seletorMaquina" disabled>
+                        <option value="">
+                            Carregando máquinas...
+                        </option>
+                    </select>
+
+                    <span id="mensagemMaquina" role="status"></span>
+
+                </div>
+
+                <!-- NAVEGAÇÃO -->
+
                 <nav class="view-tabs" aria-label="Tipo de monitoramento">
 
                     <a class="tab-button active tab-link"
@@ -149,9 +171,11 @@
                     <div class="kpi-grid occupancy-grid">
 
                         <article class="kpi-card">
+
                             <div class="kpi-icon">💽</div>
 
                             <div class="kpi-copy">
+
                                 <span class="kpi-label">
                                     Espaço utilizado
                                 </span>
@@ -163,15 +187,19 @@
                                 <span class="kpi-detail" id="usedDetail">
                                     Em todos os volumes monitorados
                                 </span>
+
                             </div>
 
                             <span class="kpi-status" id="usedStatus">--</span>
+
                         </article>
 
                         <article class="kpi-card">
+
                             <div class="kpi-icon">💾</div>
 
                             <div class="kpi-copy">
+
                                 <span class="kpi-label">
                                     Espaço livre
                                 </span>
@@ -183,15 +211,19 @@
                                 <span class="kpi-detail" id="freeDetail">
                                     Disponível para utilização
                                 </span>
+
                             </div>
 
                             <span class="kpi-status" id="freeStatus">--</span>
+
                         </article>
 
                         <article class="kpi-card">
+
                             <div class="kpi-icon">📊</div>
 
                             <div class="kpi-copy">
+
                                 <span class="kpi-label">
                                     Capacidade total
                                 </span>
@@ -203,15 +235,19 @@
                                 <span class="kpi-detail">
                                     Capacidade dos volumes monitorados
                                 </span>
+
                             </div>
 
                             <span class="reference-tag">Referência</span>
+
                         </article>
 
                         <article class="kpi-card">
+
                             <div class="kpi-icon">🕒</div>
 
                             <div class="kpi-copy">
+
                                 <span class="kpi-label">
                                     Previsão de esgotamento
                                 </span>
@@ -223,9 +259,11 @@
                                 <span class="kpi-detail" id="forecastDetail">
                                     Estimativa baseada no histórico
                                 </span>
+
                             </div>
 
                             <span class="kpi-status" id="forecastStatus">--</span>
+
                         </article>
 
                     </div>
@@ -241,16 +279,20 @@
                             <div class="chart-heading">
 
                                 <div>
+
                                     <h2>Crescimento do armazenamento</h2>
 
                                     <p>
                                         Histórico do espaço utilizado ao longo do tempo
                                     </p>
+
                                 </div>
 
                                 <div class="chart-legend">
+
                                     <span class="legend-dot"></span>
                                     Espaço utilizado (GB)
+
                                 </div>
 
                             </div>
@@ -264,7 +306,7 @@
                             </div>
 
                             <div class="chart-footnote">
-                                Os valores exibidos nesta versão são demonstrativos.
+                                Dados reais coletados pelo servidor monitorado.
                                 A previsão depende de histórico suficiente e crescimento consistente.
                             </div>
 
@@ -304,4 +346,5 @@
     </div>
 
 </body>
+
 </html>
