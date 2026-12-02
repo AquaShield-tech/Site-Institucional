@@ -28,6 +28,7 @@ var pedroDashRouter = require("./src/routes/pedroDashRoutes");
 var configuracaoRouter = require("./src/routes/configuracao");
 var historicoRouter = require("./src/routes/historico");
 var redeRouter = require("./src/routes/rede");
+var gestorRouter = require("./src/routes/gestor");
 
 app.use(express.json());
 app.use(express.urlencoded({ extended: false }));
@@ -49,6 +50,7 @@ app.use("/pedroDash", pedroDashRouter);
 app.use("/configuracao", configuracaoRouter);
 app.use("/historico", historicoRouter);
 app.use("/rede", redeRouter);
+app.use("/gestor", gestorRouter);
 
 app.listen(PORTA_APP, function () {
     console.log(`
