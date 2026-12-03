@@ -1,5 +1,16 @@
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
 
+:root {
+    --dash-primaria: #0d84b2;
+    --dash-sidebar: #073442;
+    --dash-texto: #0f2537;
+    --dash-texto-suave: #64748b;
+    --dash-borda: #e2e8f0;
+    --dash-fundo: #f4f7f9;
+    --card-shadow: 0 2px 12px rgba(15, 37, 55, 0.04), 0 1px 2px rgba(15, 37, 55, 0.02);
+    --card-shadow-hover: 0 10px 24px -6px rgba(13, 132, 178, 0.12), 0 2px 6px rgba(15, 37, 55, 0.04);
+}
+
 * {
     margin: 0;
     padding: 0;
@@ -80,7 +91,7 @@ body {
 }
 
 .item-sair {
-    margin-top: auto;
+    margin-top: 0;
     margin-bottom: 0 !important;
 }
 

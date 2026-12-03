@@ -9,8 +9,8 @@
 
 body {
     display: flex;
-    min-height: 100vh;
-    width: 100%;
+    height: 100vh;
+    width: 100vw;
     background-color: #f4f7f9;
     overflow: hidden;
 }
@@ -55,6 +55,7 @@ input[type="radio"],
 
 .sidebar ul {
     list-style: none;
+    margin-top: 10px;
     display: flex;
     flex-direction: column;
     flex: 1;
@@ -92,8 +93,7 @@ input[type="radio"],
     flex: 1;
     display: flex;
     flex-direction: column;
-    height: 100vh;
-    overflow: hidden;
+    min-width: 0;
 }
 
 .header {
@@ -107,11 +107,11 @@ input[type="radio"],
 }
 
 .conteudo {
-    padding: 32px;
     flex: 1;
     min-height: 0;
     overflow-y: auto;
     overflow-x: hidden;
+    padding: 36px 40px;
 }
 
 .usuario {
@@ -174,10 +174,9 @@ input[type="radio"],
     flex: 1;
     display: flex;
     flex-direction: column;
-    justify-content: center;
-    align-items: center;
-    padding: 32px;
+    padding: 36px 40px;
     overflow-y: auto;
+    min-height: 0;
 }
 
 .conteudo-configuracoes h1 {
@@ -195,6 +194,7 @@ input[type="radio"],
     box-shadow: 0 4px 20px rgba(0, 0, 0, 0.05);
     max-width: 520px;
     width: 100%;
+    align-self: flex-start;
 }
 
 .card-configuracoes h2 {
@@ -385,7 +385,7 @@ input[type="radio"],
 
     .conteudo,
     .conteudo-configuracoes {
-        padding: 20px 16px !important;
+        padding: 24px 20px !important;
         overflow: visible !important;
     }
 

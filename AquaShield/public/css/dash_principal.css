@@ -83,7 +83,7 @@ input[type="radio"],
 }
 
 .item-sair {
-    margin-top: auto;  
+    margin-top: 0;
     margin-bottom: 0 !important;
 }
 

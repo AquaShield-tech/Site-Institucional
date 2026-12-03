@@ -191,6 +191,26 @@ UNIQUE KEY idx_telemetria_data_hora (data_hora),
 CONSTRAINT fk_diagnostico_telemetria_maquina FOREIGN KEY (fk_maquina) REFERENCES maquina (id)
 );
 
+<<<<<<< HEAD
+=======
+CREATE TABLE diagnostico_telemetria (
+id INT NOT NULL AUTO_INCREMENT,
+fk_maquina INT NOT NULL,
+data_hora DATETIME NOT NULL,
+cpu_uso_pct DECIMAL(5,2) NULL,
+cpu_iowait_pct DECIMAL(5,2) NULL,
+ram_uso_pct DECIMAL(5,2) NULL,
+swap_uso_pct DECIMAL(5,2) NULL,
+disco_uso_pct DECIMAL(5,2) NULL,
+disco_atividade_pct DECIMAL(5,2) NULL,
+disco_latencia_leitura_ms DECIMAL(8,2) NULL,
+disco_latencia_escrita_ms DECIMAL(8,2) NULL,
+PRIMARY KEY (id),
+UNIQUE KEY idx_telemetria_data_hora (data_hora),
+CONSTRAINT fk_diagnostico_telemetria_maquina FOREIGN KEY (fk_maquina) REFERENCES maquina (id)
+);
+
+>>>>>>> origin/JuliaDashboard
 CREATE TABLE IF NOT EXISTS episodio_gargalo (
 id INT NOT NULL AUTO_INCREMENT,
 fk_maquina INT NOT NULL,
