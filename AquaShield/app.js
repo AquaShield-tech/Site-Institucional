@@ -23,6 +23,7 @@ var empresasRouter = require("./src/routes/empresas");
 var maquinaRounter = require("./src/routes/maquina");
 var ccoRouter = require("./src/routes/cco");
 var visaoGeralRouter = require("./src/routes/visaoGeral");
+var cpuRouter = require("./src/routes/cpu.js");
 
 var pedroDashRouter = require("./src/routes/pedroDashRoutes");
 var configuracaoRouter = require("./src/routes/configuracao");
