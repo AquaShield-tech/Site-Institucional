@@ -7,6 +7,10 @@ router.get("/kpis/:idEmpresa", function (req, res) {
     pedroDashController.buscarKpis(req, res);
 });
 
+router.get("/maquinas/:idEmpresa", function (req, res) {
+    pedroDashController.listarMaquinas(req, res);
+});
+
 router.get("/falhas/:idEmpresa/:periodo", function (req, res) {
     pedroDashController.buscarFalhas(req, res);
 });

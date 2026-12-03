@@ -4,24 +4,58 @@ var { WebClient } = require("@slack/web-api");
 
 var slackClient = new WebClient(process.env.SLACK_BOT_TOKEN);
 
-function buscarKpis(req, res) {
-    var idEmpresa = req.params.idEmpresa;
+function lerIdMaquina(req, res) {
+    var valor = req.query.idMaquina;
+    if (valor === undefined || valor === "") return null;
 
-    if (idEmpresa == undefined) {
-        res.status(400).send("Seu idEmpresa está undefined!");
-    } else {
-        pedroDashModel.buscarKpis(idEmpresa)
+    var idMaquina = Number(valor);
+    if (!Number.isInteger(idMaquina) || idMaquina <= 0) {
+        res.status(400).json({ erro: "idMaquina inválido." });
+        return undefined;
+    }
+
+    return idMaquina;
+}
+
+function listarMaquinas(req, res) {
+    var idEmpresa = Number(req.params.idEmpresa);
+    if (!Number.isInteger(idEmpresa) || idEmpresa <= 0) {
+        return res.status(400).json({ erro: "idEmpresa inválido." });
+    }
+
+    pedroDashModel.buscarMaquinasMonitoradas(idEmpresa)
+        .then(function (resultado) {
+            res.status(200).json(resultado);
+        })
+        .catch(function (erro) {
+            console.error("Erro ao listar máquinas monitoradas:", erro);
+            res.status(500).json({ erro: "Erro ao listar máquinas monitoradas." });
+        });
+}
+
+function buscarKpis(req, res) {
+    var idEmpresa = Number(req.params.idEmpresa);
+    var idMaquina = lerIdMaquina(req, res);
+
+    if (idMaquina === undefined) return;
+    if (!Number.isInteger(idEmpresa) || idEmpresa <= 0) {
+        return res.status(400).json({ erro: "idEmpresa inválido." });
+    }
+
+    pedroDashModel.buscarKpis(idEmpresa, idMaquina)
             .then(function (resultado) {
                 if (resultado.length > 0) {
                     var emFalha = Number(resultado[0].em_falha) || 0;
                     var totalAtivos = Number(resultado[0].total_ativos) || 0;
+                    var maquinasMonitoradas = Number(resultado[0].maquinas_monitoradas) || 0;
 
                     res.status(200).json({
                         discosEmFalha: emFalha,
-                        discosAtivos: totalAtivos
+                        discosAtivos: totalAtivos,
+                        maquinasMonitoradas: maquinasMonitoradas
                     });
                 } else {
-                    res.status(200).json({ discosEmFalha: 0, discosAtivos: 0 });
+                    res.status(200).json({ discosEmFalha: 0, discosAtivos: 0, maquinasMonitoradas: 0 });
                 }
             })
             .catch(function (erro) {
@@ -29,25 +63,25 @@ function buscarKpis(req, res) {
                 console.log("\nHouve um erro ao buscar os KPIs da pedroDash! Erro: ", erro.sqlMessage);
                 res.status(500).json(erro.sqlMessage);
             });
-    }
 }
 
 function buscarFalhas(req, res) {
-    var idEmpresa = req.params.idEmpresa;
+    var idEmpresa = Number(req.params.idEmpresa);
     var periodo = req.params.periodo;
+    var idMaquina = lerIdMaquina(req, res);
 
-    if (idEmpresa == undefined) {
-        res.status(400).send("Seu idEmpresa está undefined!");
-        return;
+    if (idMaquina === undefined) return;
+    if (!Number.isInteger(idEmpresa) || idEmpresa <= 0) {
+        return res.status(400).json({ erro: "idEmpresa inválido." });
     }
 
     var promessa;
     if (periodo === "24h") {
-        promessa = pedroDashModel.buscarFalhas24h(idEmpresa);
+        promessa = pedroDashModel.buscarFalhas24h(idEmpresa, idMaquina);
     } else if (periodo === "30d") {
-        promessa = pedroDashModel.buscarFalhasDias(idEmpresa, 30);
+        promessa = pedroDashModel.buscarFalhasDias(idEmpresa, 30, idMaquina);
     } else {
-        promessa = pedroDashModel.buscarFalhasDias(idEmpresa, 7);
+        promessa = pedroDashModel.buscarFalhasDias(idEmpresa, 7, idMaquina);
     }
 
     promessa
@@ -116,20 +150,22 @@ function gerarBufferPdf(dados) {
 }
 
 async function enviarRelatorioSlack(req, res) {
-    var idEmpresa = req.params.idEmpresa;
+    var idEmpresa = Number(req.params.idEmpresa);
     var periodo = req.params.periodo || "7d";
     var dias = periodo === "30d" ? 30 : (periodo === "24h" ? 1 : 7);
+    var idMaquina = lerIdMaquina(req, res);
 
-    if (!idEmpresa) {
-        return res.status(400).send("idEmpresa inválido.");
+    if (idMaquina === undefined) return;
+    if (!Number.isInteger(idEmpresa) || idEmpresa <= 0) {
+        return res.status(400).json({ erro: "idEmpresa inválido." });
     }
 
     try {
-        var kpisRes = await pedroDashModel.buscarKpis(idEmpresa);
+        var kpisRes = await pedroDashModel.buscarKpis(idEmpresa, idMaquina);
         var agrupadoRes = periodo === "24h"
-            ? await pedroDashModel.buscarFalhas24h(idEmpresa)
-            : await pedroDashModel.buscarFalhasDias(idEmpresa, dias);
-        var historicoRes = await pedroDashModel.buscarHistoricoDetalhado(idEmpresa, dias);
+            ? await pedroDashModel.buscarFalhas24h(idEmpresa, idMaquina)
+            : await pedroDashModel.buscarFalhasDias(idEmpresa, dias, idMaquina);
+        var historicoRes = await pedroDashModel.buscarHistoricoDetalhado(idEmpresa, dias, idMaquina);
 
         var emFalha = kpisRes.length > 0 ? Number(kpisRes[0].em_falha) || 0 : 0;
         var totalAtivos = kpisRes.length > 0 ? Number(kpisRes[0].total_ativos) || 0 : 0;
@@ -164,6 +200,7 @@ async function enviarRelatorioSlack(req, res) {
 }
 
 module.exports = {
+    listarMaquinas,
     buscarKpis,
     buscarFalhas,
     enviarRelatorioSlack

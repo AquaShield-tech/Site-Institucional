@@ -56,13 +56,26 @@
         </header>
 
         <main class="conteudo">
-            <h1 class="titulo-pagina">Análise da Memória RAM</h1>
+            <div class="cabecalho-pagina">
+                <h1 class="titulo-pagina">Análise da Memória RAM</h1>
+                <label class="seletor-maquina" for="seletor-maquina">
+                    <span>Máquina</span>
+                    <select id="seletor-maquina" aria-label="Filtrar dashboard por máquina">
+                        <option value="">Todas as máquinas</option>
+                    </select>
+                </label>
+            </div>
 
             <section class="indicadores" aria-label="Resumo">
                 <article class="card indicador">
                     <h3>Quantidade total com memórias RAM em falha</h3>
                     <div class="valor critico" id="kpi-falha">–</div>
                     <p>Necessitam de atenção</p>
+                </article>
+                <article class="card indicador">
+                    <h3>Máquinas monitoradas</h3>
+                    <div class="valor neutro" id="kpi-maquinas">–</div>
+                    <p>Com memória RAM ativa</p>
                 </article>
                 <article class="card indicador">
                     <h3>Memórias RAM Ativas</h3>
@@ -143,16 +156,26 @@
         }
 
         const DataService = {
-            async getResumo() {
+            async getMaquinas() {
                 const idEmpresa = sessionStorage.FK_EMPRESA;
-                if (!idEmpresa) return { discosEmFalha: 0, discosAtivos: 0 };
+                if (!idEmpresa) return [];
 
-                const resp = await fetch(`/pedroDash/kpis/${idEmpresa}`);
+                const resp = await fetch(`/pedroDash/maquinas/${idEmpresa}`);
+                if (!resp.ok) throw new Error('Erro ao buscar máquinas monitoradas');
+                return await resp.json();
+            },
+
+            async getResumo(idMaquina) {
+                const idEmpresa = sessionStorage.FK_EMPRESA;
+                if (!idEmpresa) return { discosEmFalha: 0, discosAtivos: 0, maquinasMonitoradas: 0 };
+
+                const filtro = idMaquina ? `?idMaquina=${encodeURIComponent(idMaquina)}` : '';
+                const resp = await fetch(`/pedroDash/kpis/${idEmpresa}${filtro}`);
                 if (!resp.ok) throw new Error('Erro ao buscar KPIs');
                 return await resp.json();
             },
 
-            async getFalhas(periodo) {
+            async getFalhas(periodo, idMaquina) {
                 const idEmpresa = sessionStorage.FK_EMPRESA;
                 const labelsBase = gerarLabelsBase(periodo);
 
@@ -160,7 +183,8 @@
                     return { labels: labelsBase, valores: Array(labelsBase.length).fill(0) };
                 }
 
-                const resp = await fetch(`/pedroDash/falhas/${idEmpresa}/${periodo}`);
+                const filtro = idMaquina ? `?idMaquina=${encodeURIComponent(idMaquina)}` : '';
+                const resp = await fetch(`/pedroDash/falhas/${idEmpresa}/${periodo}${filtro}`);
                 if (!resp.ok) throw new Error('Erro ao buscar falhas');
                 const registros = await resp.json();
 
@@ -249,11 +273,12 @@
         let grafico1 = null;
         let grafico2 = null;
         let periodoAtual = '7d';
+        let maquinaSelecionada = '';
 
         const el = id => document.getElementById(id);
 
         async function desenharBarras(periodo) {
-            const { labels, valores } = await DataService.getFalhas(periodo);
+            const { labels, valores } = await DataService.getFalhas(periodo, maquinaSelecionada);
             if (grafico1) { grafico1.destroy(); grafico1 = null; }
             const topo = Math.max(3, ...valores) + 1;
             grafico1 = new Chart(el('grafico-1'), {
@@ -288,7 +313,7 @@
         const DIAS_FUTUROS = 7;
 
         async function desenharPrevisao() {
-            const { valores } = await DataService.getFalhas('7d');
+            const { valores } = await DataService.getFalhas('7d', maquinaSelecionada);
             if (grafico2) { grafico2.destroy(); grafico2 = null; }
 
             const n = valores.length;
@@ -359,9 +384,10 @@
 
         async function atualizarDashboard() {
             try {
-                const resumo = await DataService.getResumo();
+                const resumo = await DataService.getResumo(maquinaSelecionada);
                 el('kpi-falha').textContent = resumo.discosEmFalha;
                 el('kpi-ativos').textContent = resumo.discosAtivos;
+                el('kpi-maquinas').textContent = resumo.maquinasMonitoradas;
 
                 await desenharBarras(periodoAtual);
                 await desenharPrevisao();
@@ -370,8 +396,31 @@
             }
         }
 
-        atualizarDashboard();
-        setInterval(atualizarDashboard, 15000);
+        async function inicializarDashboard() {
+            const seletor = el('seletor-maquina');
+            try {
+                const maquinas = await DataService.getMaquinas();
+                maquinas.forEach(maquina => {
+                    const opcao = document.createElement('option');
+                    opcao.value = maquina.id;
+                    opcao.textContent = maquina.hostname;
+                    seletor.appendChild(opcao);
+                });
+            } catch (erro) {
+                console.error("Erro ao carregar máquinas monitoradas:", erro);
+                seletor.disabled = true;
+            }
+
+            seletor.addEventListener('change', () => {
+                maquinaSelecionada = seletor.value;
+                atualizarDashboard();
+            });
+
+            await atualizarDashboard();
+            setInterval(atualizarDashboard, 15000);
+        }
+
+        inicializarDashboard();
 
         async function enviarRelatorioSlack() {
             const idEmpresa = sessionStorage.FK_EMPRESA;
@@ -385,7 +434,8 @@
             btn.innerHTML = 'Enviando...';
 
             try {
-                const resp = await fetch(`/pedroDash/relatorio-slack/${idEmpresa}/${periodoAtual}`, {
+                const filtro = maquinaSelecionada ? `?idMaquina=${encodeURIComponent(maquinaSelecionada)}` : '';
+                const resp = await fetch(`/pedroDash/relatorio-slack/${idEmpresa}/${periodoAtual}${filtro}`, {
                     method: 'POST'
                 });
                 const dados = await resp.json();

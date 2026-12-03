@@ -177,6 +177,39 @@ body {
     font-weight: 600;
 }
 
+.cabecalho-pagina {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+}
+
+.seletor-maquina {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-left: auto;
+    color: #5b707d;
+    font-size: 12px;
+    white-space: nowrap;
+}
+
+.seletor-maquina select {
+    min-width: 190px;
+    max-width: 280px;
+    padding: 8px 32px 8px 10px;
+    border: 1px solid #d5e0e5;
+    border-radius: 8px;
+    background: white;
+    color: #112d40;
+    font-size: 12px;
+}
+
+.seletor-maquina select:focus-visible {
+    outline: 2px solid #46bdd8;
+    outline-offset: 2px;
+}
+
 .card {
     background: white;
     border: 1px solid #e0e7eb;
@@ -187,7 +220,7 @@ body {
 /* Linha de indicadores */
 .indicadores {
     display: grid;
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: repeat(3, 1fr);
     gap: 16px;
 }
 
@@ -470,6 +503,22 @@ body {
     .indicadores,
     .grade {
         grid-template-columns: 1fr;
+    }
+
+    .cabecalho-pagina {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .seletor-maquina {
+        margin-left: 0;
+        width: 100%;
+    }
+
+    .seletor-maquina select {
+        flex: 1;
+        min-width: 0;
+        max-width: none;
     }
 }
 
