@@ -76,7 +76,7 @@
                         <button type="button" class="btn-janela" data-janela="24h">24h</button>
                     </div>
 
-                    <button type="button" id="btnGerarRelatorio" class="btn-pdf" title="Baixar PDF e enviar resumo para o Slack">
+                    <button type="button" id="btnGerarRelatorio" class="btn-pdf" title="Baixar PDF detalhado e enviar resumo para o Slack">
                         <i class="bi bi-file-earmark-pdf"></i>
                         <span>Gerar relatório</span>
                     </button>
@@ -161,109 +161,41 @@
                 </div>
             </section>
 
-            <section class="episodios-card">
-                <div class="episodios-topo">
-                    <div class="episodios-titulo">
-                        <strong>Episódios de gargalo e investigação</strong>
-                        <span>(Histórico / Gestão de Problemas)</span>
+            <section class="correlacao-card">
+                <div class="correlacao-topo">
+                    <div class="correlacao-titulo">
+                        <strong>Identificação e correlação de gargalos</strong>
+                        <span>· momento do pico, frequência acima do limiar e sinais correlacionados (sem média)</span>
                     </div>
-                    <button type="button" class="btn-novo-episodio" id="btnNovoEpisodio">
-                        <i class="bi bi-plus-lg"></i>
-                        <span>Registrar</span>
-                    </button>
                 </div>
 
-                <div class="episodios-tabela-wrap">
-                    <table class="episodios-tabela">
-                        <thead>
-                            <tr>
-                                <th>Início</th>
-                                <th>Fim</th>
-                                <th>Gargalo</th>
-                                <th>Severidade</th>
-                                <th>Status ITIL</th>
-                                <th>Diagnóstico / Causa raiz</th>
-                            </tr>
-                        </thead>
-                        <tbody id="corpoEpisodios">
-                            <tr>
-                                <td colspan="6" class="tabela-vazia">Carregando episódios...</td>
-                            </tr>
-                        </tbody>
-                    </table>
+                <div class="diagnostico-componentes-grid">
+                    <article class="diag-item" id="diagCpu">
+                        <div class="diag-item-topo">
+                            <strong>CPU</strong>
+                            <span id="diagCpuHora">Pico às --:--:--</span>
+                        </div>
+                        <p id="diagCpuTexto">Aguardando leituras na janela...</p>
+                    </article>
+
+                    <article class="diag-item" id="diagRam">
+                        <div class="diag-item-topo">
+                            <strong>Memória RAM</strong>
+                            <span id="diagRamHora">Pico às --:--:--</span>
+                        </div>
+                        <p id="diagRamTexto">Aguardando leituras na janela...</p>
+                    </article>
+
+                    <article class="diag-item" id="diagDisco">
+                        <div class="diag-item-topo">
+                            <strong>Disco</strong>
+                            <span id="diagDiscoHora">Pico às --:--:--</span>
+                        </div>
+                        <p id="diagDiscoTexto">Aguardando leituras na janela...</p>
+                    </article>
                 </div>
             </section>
         </main>
-    </div>
-
-    <div class="modal-backdrop" id="modalEpisodio" hidden>
-        <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="modalEpisodioTitulo">
-            <div class="modal-cabecalho">
-                <h3 id="modalEpisodioTitulo">Inspecionar episódio</h3>
-                <button type="button" class="btn-fechar-modal" id="btnFecharModal" aria-label="Fechar">
-                    <i class="bi bi-x-lg"></i>
-                </button>
-            </div>
-
-            <form id="formEpisodio" class="modal-form">
-                <input type="hidden" id="epId">
-
-                <div class="form-linha-2">
-                    <div class="campo-form">
-                        <label for="epComponente">Gargalo / Componente</label>
-                        <select id="epComponente" required>
-                            <option value="RAM">Memória RAM</option>
-                            <option value="CPU">CPU</option>
-                            <option value="Disco">Disco</option>
-                        </select>
-                    </div>
-
-                    <div class="campo-form">
-                        <label for="epSeveridade">Severidade</label>
-                        <select id="epSeveridade" required>
-                            <option value="Crítica">Crítica</option>
-                            <option value="Alta">Alta</option>
-                            <option value="Média">Média</option>
-                            <option value="Baixa">Baixa</option>
-                        </select>
-                    </div>
-                </div>
-
-                <div class="form-linha-2">
-                    <div class="campo-form">
-                        <label for="epStatus">Status ITIL</label>
-                        <select id="epStatus" required>
-                            <option value="Aberto">Aberto</option>
-                            <option value="Em investigação">Em investigação</option>
-                            <option value="Resolvido">Resolvido</option>
-                        </select>
-                    </div>
-
-                    <div class="campo-form">
-                        <label for="epCorrelacionados">Correlacionados</label>
-                        <input type="text" id="epCorrelacionados" placeholder="Ex.: Swap, I/O wait, Latência disco">
-                    </div>
-                </div>
-
-                <div class="campo-form">
-                    <label for="epDiagnostico">Diagnóstico / Causa raiz</label>
-                    <textarea id="epDiagnostico" rows="3" placeholder="Descreva a causa raiz ou observação técnica..."></textarea>
-                </div>
-
-                <label class="checkbox-encerrar">
-                    <input type="checkbox" id="epEncerrarAgora">
-                    <span>Registrar horário de término agora (encerrar episódio)</span>
-                </label>
-
-                <div class="modal-rodape">
-                    <button type="button" class="btn-excluir-ep" id="btnExcluirEpisodio" hidden>Excluir</button>
-                    <div class="modal-rodape-dir">
-                        <button type="button" class="btn-cancelar-ep" id="btnCancelarModal">Cancelar</button>
-                        <button type="submit" class="btn-salvar-ep">Salvar</button>
-                    </div>
-                </div>
-            </form>
-        </div>
     </div>
 </body>
 

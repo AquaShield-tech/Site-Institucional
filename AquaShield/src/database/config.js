@@ -1,6 +1,5 @@
 var mysql = require("mysql2");
 
-// CONEXÃO DO BANCO MYSQL SERVER
 var mySqlConfig = {
     host: process.env.DB_HOST,
     database: process.env.DB_DATABASE,
@@ -9,7 +8,7 @@ var mySqlConfig = {
     port: process.env.DB_PORT
 };
 
-function executar(instrucao, parametros) {
+function executar(instrucao, valores) {
 
     if (process.env.AMBIENTE_PROCESSO !== "producao" && process.env.AMBIENTE_PROCESSO !== "desenvolvimento") {
         console.log("\nO AMBIENTE (produção OU desenvolvimento) NÃO FOI DEFINIDO EM .env OU dev.env OU app.js\n");
@@ -19,16 +18,18 @@ function executar(instrucao, parametros) {
     return new Promise(function (resolve, reject) {
         var conexao = mysql.createConnection(mySqlConfig);
         conexao.connect();
-        var argsQuery = parametros === undefined ? [instrucao] : [instrucao, parametros];
-        argsQuery.push(function (erro, resultados) {
+        var callback = function (erro, resultados) {
             conexao.end();
             if (erro) {
-                reject(erro);
+                return reject(erro);
             }
-            console.log(resultados);
             resolve(resultados);
-        });
-        conexao.query.apply(conexao, argsQuery);
+        };
+        if (valores !== undefined) {
+            conexao.query(instrucao, valores, callback);
+        } else {
+            conexao.query(instrucao, callback);
+        }
         conexao.on('error', function (erro) {
             return ("ERRO NO MySQL SERVER: ", erro.sqlMessage);
         });

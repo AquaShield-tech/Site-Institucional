@@ -1,4 +1,4 @@
-var LIMIARES = { cpu: 80, ram: 80, disco: 90 };
+var LIMIARES = { cpu: 80, ram: 80, disco: 90, swapAlerta: 15 };
 var INTERVALO_ATUALIZACAO_MS = 10000;
 var MAX_LEITURAS_TELA = 10;
 
@@ -6,7 +6,7 @@ var maquinaSelecionada = null;
 var janelaSelecionada = "15m";
 var graficoCruzamento = null;
 var ultimaTelemetria = { leituras: [], picos: null };
-var episodiosCarregados = [];
+var resumoDiagnostico = { cpu: "", ram: "", disco: "" };
 var temporizador = null;
 
 function el(id) { return document.getElementById(id); }
@@ -23,18 +23,11 @@ function fmt(valor, casas, sufixo) {
     return n.toFixed(casas === undefined ? 1 : casas) + (sufixo || "");
 }
 
-function escaparHtml(texto) {
-    return String(texto === null || texto === undefined ? "" : texto)
-        .replace(/&/g, "&amp;").replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-}
-
-function formatarDataHora(valor) {
-    if (!valor) return "—";
+function formatarHora(valor) {
+    if (!valor) return "--:--:--";
     var d = new Date(valor);
-    if (isNaN(d.getTime())) return "—";
-    return d.toLocaleDateString("pt-BR") + " " +
-        d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+    if (isNaN(d.getTime())) return "--:--:--";
+    return d.toLocaleTimeString("pt-BR");
 }
 
 function toast(msg, tipo) {
@@ -87,7 +80,7 @@ function carregarMaquinas() {
             var existe = maquinas.some(function (m) { return String(m.id) === String(preferida); });
             select.value = existe ? preferida : maquinas[0].id;
             maquinaSelecionada = Number(select.value);
-            atualizarTudo();
+            carregarTelemetria();
             iniciarAtualizacaoAutomatica();
         })
         .catch(function (erro) {
@@ -95,12 +88,6 @@ function carregarMaquinas() {
             select.innerHTML = '<option value="">Falha ao carregar máquinas</option>';
             toast("Não foi possível carregar as máquinas.", "erro");
         });
-}
-
-function atualizarTudo() {
-    if (!maquinaSelecionada) return;
-    carregarTelemetria();
-    carregarEpisodios();
 }
 
 function iniciarAtualizacaoAutomatica() {
@@ -158,7 +145,7 @@ function renderizarTelemetria(dados) {
     var total = num(p.total_leituras) || 0;
 
     el("subtituloLeitura").textContent = total > 0
-        ? "Leituras exatas (sem média) · Última " + new Date(p.ultima_leitura).toLocaleTimeString("pt-BR")
+        ? "Leituras exatas (sem média) · Última " + formatarHora(p.ultima_leitura)
         : "Leituras exatas (sem média) · Sem leituras na janela";
 
     var picoCpu = num(p.pico_cpu_pct);
@@ -185,6 +172,7 @@ function renderizarTelemetria(dados) {
     pintarKpi("Disco", classificar(picoDisco, LIMIARES.disco), picoDisco);
 
     renderizarBanner(leituras, { cpu: picoCpu, ram: picoRam, disco: picoDisco });
+    renderizarCorrelacao(leituras, p);
     renderizarGrafico(leituras);
 }
 
@@ -231,6 +219,100 @@ function renderizarBanner(leituras, picos) {
 }
 
 // ------------------------------------------------------------
+// Identificação e Correlação por Componente (3 cards)
+// ------------------------------------------------------------
+function pintarDiagItem(idCard, estado) {
+    var card = el(idCard);
+    if (!card) return;
+    card.classList.remove("estado-critico", "estado-alerta");
+    if (estado === "critico") card.classList.add("estado-critico");
+    if (estado === "alerta") card.classList.add("estado-alerta");
+}
+
+function renderizarCorrelacao(leituras, picos) {
+    if (!leituras || !leituras.length) {
+        el("diagCpuHora").textContent = "Pico às --:--:--";
+        el("diagCpuTexto").textContent = "Sem leituras na janela selecionada.";
+        el("diagRamHora").textContent = "Pico às --:--:--";
+        el("diagRamTexto").textContent = "Sem leituras na janela selecionada.";
+        el("diagDiscoHora").textContent = "Pico às --:--:--";
+        el("diagDiscoTexto").textContent = "Sem leituras na janela selecionada.";
+        pintarDiagItem("diagCpu", "neutro");
+        pintarDiagItem("diagRam", "neutro");
+        pintarDiagItem("diagDisco", "neutro");
+        resumoDiagnostico = { cpu: "Sem dados", ram: "Sem dados", disco: "Sem dados" };
+        return;
+    }
+
+    var acimaCpu = 0, acimaRam = 0, acimaDisco = 0;
+    var maxCpu = -1, horaCpu = "--:--:--";
+    var maxRam = -1, horaRam = "--:--:--";
+    var maxDisco = -1, horaDisco = "--:--:--";
+
+    leituras.forEach(function (l) {
+        var c = num(l.cpu_uso_pct);
+        var r = num(l.ram_uso_pct);
+        var d = num(l.disco_atividade_pct);
+
+        if (c !== null) {
+            if (c >= LIMIARES.cpu) acimaCpu++;
+            if (c > maxCpu) { maxCpu = c; horaCpu = formatarHora(l.data_hora); }
+        }
+        if (r !== null) {
+            if (r >= LIMIARES.ram) acimaRam++;
+            if (r > maxRam) { maxRam = r; horaRam = formatarHora(l.data_hora); }
+        }
+        if (d !== null) {
+            if (d >= LIMIARES.disco) acimaDisco++;
+            if (d > maxDisco) { maxDisco = d; horaDisco = formatarHora(l.data_hora); }
+        }
+    });
+
+    var p = picos || {};
+
+    // Card 1: CPU
+    el("diagCpuHora").textContent = maxCpu >= 0 ? "Pico às " + horaCpu : "Pico às --:--:--";
+    var textoCpu = acimaCpu > 0
+        ? acimaCpu + " de " + leituras.length + " leituras acima de " + LIMIARES.cpu + "% (pico " + fmt(p.pico_cpu_pct, 1, "%") + ")."
+        : "Sem violação de limiar (pico " + fmt(p.pico_cpu_pct, 1, "%") + " de " + LIMIARES.cpu + "%).";
+    if (num(p.pico_cpu_iowait_pct) !== null) {
+        textoCpu += " I/O wait máx.: " + fmt(p.pico_cpu_iowait_pct, 1, "%") + ".";
+    }
+    el("diagCpuTexto").textContent = textoCpu;
+    pintarDiagItem("diagCpu", classificar(num(p.pico_cpu_pct), LIMIARES.cpu));
+
+    // Card 2: Memória RAM
+    el("diagRamHora").textContent = maxRam >= 0 ? "Pico às " + horaRam : "Pico às --:--:--";
+    var textoRam = acimaRam > 0
+        ? acimaRam + " de " + leituras.length + " leituras acima de " + LIMIARES.ram + "% (pico " + fmt(p.pico_ram_pct, 1, "%") + ")."
+        : "Sem violação de limiar (pico " + fmt(p.pico_ram_pct, 1, "%") + " de " + LIMIARES.ram + "%).";
+    if (num(p.pico_swap_pct) !== null && num(p.pico_swap_pct) >= LIMIARES.swapAlerta) {
+        textoRam += " Pressão acompanhada de Swap em " + fmt(p.pico_swap_pct, 1, "%") + ".";
+    } else if (num(p.pico_swap_pct) !== null) {
+        textoRam += " Swap máx.: " + fmt(p.pico_swap_pct, 1, "%") + ".";
+    }
+    el("diagRamTexto").textContent = textoRam;
+    pintarDiagItem("diagRam", classificar(num(p.pico_ram_pct), LIMIARES.ram));
+
+    // Card 3: Disco
+    el("diagDiscoHora").textContent = maxDisco >= 0 ? "Pico às " + horaDisco : "Pico às --:--:--";
+    var textoDisco = acimaDisco > 0
+        ? acimaDisco + " de " + leituras.length + " leituras acima de " + LIMIARES.disco + "% (atividade " + fmt(p.pico_disco_atividade_pct, 1, "%") + ")."
+        : "Sem gargalo de I/O (atividade " + fmt(p.pico_disco_atividade_pct, 1, "%") + " · latência " + fmt(p.pico_disco_latencia_ms, 1, " ms") + ").";
+    if (num(p.pico_disco_uso_pct) !== null) {
+        textoDisco += " Ocupação: " + fmt(p.pico_disco_uso_pct, 1, "%") + ".";
+    }
+    el("diagDiscoTexto").textContent = textoDisco;
+    pintarDiagItem("diagDisco", classificar(num(p.pico_disco_atividade_pct), LIMIARES.disco));
+
+    resumoDiagnostico = {
+        cpu: "Pico às " + horaCpu + " — " + textoCpu,
+        ram: "Pico às " + horaRam + " — " + textoRam,
+        disco: "Pico às " + horaDisco + " — " + textoDisco
+    };
+}
+
+// ------------------------------------------------------------
 // Gráfico (janela deslizante de até 10 leituras reais)
 // ------------------------------------------------------------
 function renderizarGrafico(leituras) {
@@ -247,7 +329,6 @@ function renderizarGrafico(leituras) {
     var todas = leituras || [];
     vazio.classList.toggle("visivel", todas.length === 0);
 
-    // Mantém no máximo 10 leituras; quando entra a 11ª, a 1ª sai
     var visiveis = todas.slice(-MAX_LEITURAS_TELA);
 
     var rotulos = visiveis.map(function (l) {
@@ -305,167 +386,22 @@ function renderizarGrafico(leituras) {
 }
 
 // ------------------------------------------------------------
-// Episódios
-// ------------------------------------------------------------
-function carregarEpisodios() {
-    if (!maquinaSelecionada) return;
-
-    requisitar("/diagnostico/episodios/" + maquinaSelecionada)
-        .then(function (lista) {
-            episodiosCarregados = lista;
-            renderizarEpisodios(lista);
-        })
-        .catch(function (erro) {
-            console.error(erro);
-            el("corpoEpisodios").innerHTML =
-                '<tr><td colspan="6" class="tabela-vazia">Erro ao carregar episódios.</td></tr>';
-        });
-}
-
-function classePill(status) {
-    if (status === "Resolvido") return "resolvido";
-    if (status === "Em investigação") return "investigacao";
-    return "aberto";
-}
-
-function renderizarEpisodios(lista) {
-    var corpo = el("corpoEpisodios");
-
-    if (!lista.length) {
-        corpo.innerHTML = '<tr><td colspan="6" class="tabela-vazia">Nenhum episódio registrado para esta máquina.</td></tr>';
-        return;
-    }
-
-    corpo.innerHTML = lista.map(function (e) {
-        return '<tr data-id="' + e.id + '">' +
-            "<td>" + formatarDataHora(e.data_hora_inicio) + "</td>" +
-            "<td>" + (e.data_hora_fim ? formatarDataHora(e.data_hora_fim) : "Em andamento") + "</td>" +
-            "<td>" + escaparHtml(e.componente_principal) + "</td>" +
-            "<td>" + escaparHtml(e.severidade) + "</td>" +
-            '<td><span class="pill-status ' + classePill(e.status_investigacao) + '">' +
-            escaparHtml(e.status_investigacao) + "</span></td>" +
-            "<td>" + escaparHtml(e.diagnostico_analista || "—") + "</td>" +
-            "</tr>";
-    }).join("");
-
-    Array.prototype.forEach.call(corpo.querySelectorAll("tr[data-id]"), function (tr) {
-        tr.addEventListener("click", function () {
-            var ep = episodiosCarregados.find(function (x) { return String(x.id) === tr.dataset.id; });
-            if (ep) abrirModal(ep);
-        });
-    });
-}
-
-// ------------------------------------------------------------
-// Modal de episódio
-// ------------------------------------------------------------
-function abrirModal(episodio) {
-    var editando = !!episodio;
-    el("modalEpisodioTitulo").textContent = editando ? "Inspecionar episódio" : "Registrar episódio";
-    el("epId").value = editando ? episodio.id : "";
-    el("epComponente").value = editando ? episodio.componente_principal : "RAM";
-    el("epSeveridade").value = editando ? episodio.severidade : "Média";
-    el("epStatus").value = editando ? episodio.status_investigacao : "Aberto";
-    el("epCorrelacionados").value = editando ? (episodio.componentes_correlacionados || "") : "";
-    el("epDiagnostico").value = editando ? (episodio.diagnostico_analista || "") : "";
-    el("epEncerrarAgora").checked = false;
-    el("btnExcluirEpisodio").hidden = !editando;
-    el("modalEpisodio").hidden = false;
-}
-
-function fecharModal() {
-    el("modalEpisodio").hidden = true;
-}
-
-function salvarEpisodio(evento) {
-    evento.preventDefault();
-
-    var id = el("epId").value;
-    var corpo = {
-        componente_principal: el("epComponente").value,
-        componentes_correlacionados: el("epCorrelacionados").value.trim(),
-        severidade: el("epSeveridade").value,
-        status_investigacao: el("epStatus").value,
-        diagnostico_analista: el("epDiagnostico").value.trim(),
-        fk_usuario_analista: sessionStorage.ID_USUARIO ? Number(sessionStorage.ID_USUARIO) : null
-    };
-
-    var requisicao;
-    if (id) {
-        corpo.encerrar_agora = el("epEncerrarAgora").checked || corpo.status_investigacao === "Resolvido";
-        requisicao = requisitar("/diagnostico/episodios/" + id, {
-            method: "PUT",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(corpo)
-        });
-    } else {
-        corpo.fk_maquina = maquinaSelecionada;
-        requisicao = requisitar("/diagnostico/episodios", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(corpo)
-        });
-    }
-
-    requisicao
-        .then(function (r) {
-            toast(r.mensagem || "Episódio salvo.", "sucesso");
-            fecharModal();
-            carregarEpisodios();
-        })
-        .catch(function (erro) {
-            console.error(erro);
-            toast(erro.message || "Erro ao salvar episódio.", "erro");
-        });
-}
-
-function excluirEpisodio() {
-    var id = el("epId").value;
-    if (!id) return;
-
-    var executar = function () {
-        requisitar("/diagnostico/episodios/" + id, { method: "DELETE" })
-            .then(function (r) {
-                toast(r.mensagem || "Episódio excluído.", "sucesso");
-                fecharModal();
-                carregarEpisodios();
-            })
-            .catch(function (erro) {
-                console.error(erro);
-                toast(erro.message || "Erro ao excluir episódio.", "erro");
-            });
-    };
-
-    if (typeof confirmarAcao === "function") {
-        confirmarAcao("Excluir episódio", "Deseja realmente excluir este episódio?", executar, "Excluir");
-    } else if (confirm("Deseja realmente excluir este episódio?")) {
-        executar();
-    }
-}
-
-// ------------------------------------------------------------
-// Gerar Relatório (baixa PDF + envia resumo para o Slack)
+// Gerar Relatório (PDF detalhado + envio para o Slack)
 // ------------------------------------------------------------
 function montarResumoSlack() {
     var p = ultimaTelemetria.picos || {};
     var host = el("selectMaquina").selectedOptions[0] ? el("selectMaquina").selectedOptions[0].textContent : "-";
     var analista = el("b_usuario") ? el("b_usuario").textContent : "Analista";
-    var epAtivo = episodiosCarregados.find(function (e) { return !e.data_hora_fim; });
 
-    var linhas = [
-        "*AquaShield — Relatório de Diagnóstico (Analista)*",
+    return [
+        "*AquaShield — Relatório Técnico de Diagnóstico e Gargalos (Analista)*",
         "*Máquina:* `" + host + "` | *Janela:* `" + janelaSelecionada + "` | *Analista:* " + analista,
-        "*" + el("gargaloTag").textContent + ":* " + el("gargaloTitulo").textContent + " (" + el("qtdColetasAcima").textContent + " leituras acima do limiar)",
-        "• *CPU (pico):* " + fmt(p.pico_cpu_pct, 1, "%") + " | *I/O wait:* " + fmt(p.pico_cpu_iowait_pct, 1, "%"),
-        "• *RAM (pico):* " + fmt(p.pico_ram_pct, 1, "%") + " | *Swap:* " + fmt(p.pico_swap_pct, 1, "%"),
-        "• *Disco (pico):* " + fmt(p.pico_disco_atividade_pct, 1, "%") + " | *Latência:* " + fmt(p.pico_disco_latencia_ms, 1, " ms")
-    ];
-
-    if (epAtivo) {
-        linhas.push("• *Episódio em aberto:* " + epAtivo.componente_principal + " (" + epAtivo.severidade + ") — " + (epAtivo.diagnostico_analista || "Em investigação"));
-    }
-
-    return linhas.join("\n");
+        "*" + el("gargaloTag").textContent + ":* " + el("gargaloTitulo").textContent +
+            " (" + el("qtdColetasAcima").textContent + " leituras acima do limiar · sem média)",
+        "• *CPU:* " + resumoDiagnostico.cpu,
+        "• *Memória RAM:* " + resumoDiagnostico.ram,
+        "• *Disco:* " + resumoDiagnostico.disco + " (ocupação " + fmt(p.pico_disco_uso_pct, 1, "%") + ")"
+    ].join("\n");
 }
 
 function gerarRelatorio() {
@@ -478,48 +414,62 @@ function gerarRelatorio() {
     var p = ultimaTelemetria.picos || {};
     var host = el("selectMaquina").selectedOptions[0] ? el("selectMaquina").selectedOptions[0].textContent : "-";
     var analista = el("b_usuario") ? el("b_usuario").textContent : "Analista";
-    var y = 18;
+    var y = 16;
 
-    doc.setFontSize(16);
-    doc.text("AquaShield - Relatório de Diagnóstico", 14, y); y += 8;
-    doc.setFontSize(10);
-    doc.text("Máquina: " + host + "   |   Janela: " + janelaSelecionada +
-        "   |   Analista: " + analista, 14, y); y += 6;
-    doc.text("Gerado em: " + new Date().toLocaleString("pt-BR") +
-        "   |   Metodologia: Leituras exatas (sem média)", 14, y); y += 8;
-    doc.text(el("gargaloTitulo").textContent + " - " + el("gargaloDesc").textContent, 14, y, { maxWidth: 180 }); y += 12;
+    doc.setFontSize(15);
+    doc.text("AquaShield - Relatório Técnico de Diagnóstico e Gargalos", 14, y); y += 7;
+    doc.setFontSize(9.5);
+    doc.text("Máquina: " + host + "   |   Janela: " + janelaSelecionada + "   |   Analista: " + analista, 14, y); y += 5;
+    doc.text("Emitido em: " + new Date().toLocaleString("pt-BR") + "   |   Critério: Leituras exatas e picos (sem média)", 14, y); y += 8;
 
-    var linhas = [
-        "CPU (pico): " + fmt(p.pico_cpu_pct, 1, "%") + "  | I/O wait: " + fmt(p.pico_cpu_iowait_pct, 1, "%"),
-        "RAM (pico): " + fmt(p.pico_ram_pct, 1, "%") + "  | Swap: " + fmt(p.pico_swap_pct, 1, "%"),
-        "Disco (atividade): " + fmt(p.pico_disco_atividade_pct, 1, "%") + "  | Latência: " + fmt(p.pico_disco_latencia_ms, 1, " ms")
-    ];
-    linhas.forEach(function (l) { doc.text(l, 14, y); y += 6; });
-    y += 4;
+    doc.setFontSize(11);
+    doc.text("1. Diagnóstico Geral: " + el("gargaloTitulo").textContent, 14, y); y += 5;
+    doc.setFontSize(9.5);
+    var descLinhas = doc.splitTextToSize(el("gargaloDesc").textContent, 180);
+    doc.text(descLinhas, 14, y); y += 5 * descLinhas.length + 3;
+
+    doc.setFontSize(11);
+    doc.text("2. Identificação e Correlação por Componente", 14, y); y += 6;
+    doc.setFontSize(9.5);
+    [
+        "CPU: " + resumoDiagnostico.cpu,
+        "Memória RAM: " + resumoDiagnostico.ram,
+        "Disco: " + resumoDiagnostico.disco
+    ].forEach(function (linha) {
+        var quebrado = doc.splitTextToSize(linha, 180);
+        doc.text(quebrado, 14, y);
+        y += 5 * quebrado.length + 1;
+    });
+    y += 2;
 
     var canvas = el("graficoCruzamento");
     if (canvas && ultimaTelemetria.leituras.length) {
-        doc.addImage(canvas.toDataURL("image/png"), "PNG", 14, y, 180, 70);
-        y += 78;
+        doc.setFontSize(11);
+        doc.text("3. Cruzamento Temporal (Últimas 10 Leituras Exatas)", 14, y); y += 4;
+        doc.addImage(canvas.toDataURL("image/png"), "PNG", 14, y, 180, 62);
+        y += 68;
     }
 
-    doc.setFontSize(12);
-    doc.text("Episódios de gargalo", 14, y); y += 7;
-    doc.setFontSize(9);
-    episodiosCarregados.slice(0, 15).forEach(function (e) {
-        if (y > 280) { doc.addPage(); y = 18; }
-        doc.text(formatarDataHora(e.data_hora_inicio) + " | " + e.componente_principal + " | " +
-            e.severidade + " | " + e.status_investigacao, 14, y); y += 5;
-        if (e.diagnostico_analista) {
-            var quebrado = doc.splitTextToSize(e.diagnostico_analista, 175);
-            doc.text(quebrado, 18, y);
-            y += 5 * quebrado.length;
-        }
+    doc.setFontSize(11);
+    doc.text("4. Amostra das Leituras Plotadas", 14, y); y += 5;
+    doc.setFontSize(8.5);
+    var amostra = (ultimaTelemetria.leituras || []).slice(-MAX_LEITURAS_TELA);
+    amostra.forEach(function (l) {
+        if (y > 282) { doc.addPage(); y = 16; }
+        doc.text(
+            formatarHora(l.data_hora) +
+            "  |  CPU: " + fmt(l.cpu_uso_pct, 1, "%") +
+            "  |  RAM: " + fmt(l.ram_uso_pct, 1, "%") +
+            " (Swap: " + fmt(l.swap_uso_pct, 1, "%") + ")" +
+            "  |  Disco ativ.: " + fmt(l.disco_atividade_pct, 1, "%") +
+            " (Uso: " + fmt(l.disco_uso_pct, 1, "%") + ")",
+            14, y
+        );
+        y += 4.5;
     });
 
     doc.save("diagnostico_" + host + ".pdf");
 
-    // Envia o resumo para o Slack após baixar o PDF
     var mensagemSlack = montarResumoSlack();
     requisitar("/diagnostico/relatorio-slack", {
         method: "POST",
@@ -545,13 +495,12 @@ function gerarRelatorio() {
 function limparTela() {
     ultimaTelemetria = { leituras: [], picos: null };
     renderizarTelemetria(ultimaTelemetria);
-    el("corpoEpisodios").innerHTML = '<tr><td colspan="6" class="tabela-vazia">Selecione uma máquina.</td></tr>';
 }
 
 document.addEventListener("DOMContentLoaded", function () {
     el("selectMaquina").addEventListener("change", function () {
         maquinaSelecionada = Number(this.value) || null;
-        atualizarTudo();
+        carregarTelemetria();
     });
 
     Array.prototype.forEach.call(document.querySelectorAll(".btn-janela"), function (btn) {
@@ -563,15 +512,6 @@ document.addEventListener("DOMContentLoaded", function () {
         });
     });
 
-    el("btnNovoEpisodio").addEventListener("click", function () {
-        if (!maquinaSelecionada) { toast("Selecione uma máquina primeiro.", "alerta"); return; }
-        abrirModal(null);
-    });
-    el("btnFecharModal").addEventListener("click", fecharModal);
-    el("btnCancelarModal").addEventListener("click", fecharModal);
-    el("modalEpisodio").addEventListener("click", function (e) { if (e.target === this) fecharModal(); });
-    el("formEpisodio").addEventListener("submit", salvarEpisodio);
-    el("btnExcluirEpisodio").addEventListener("click", excluirEpisodio);
     el("btnGerarRelatorio").addEventListener("click", gerarRelatorio);
 
     carregarMaquinas();

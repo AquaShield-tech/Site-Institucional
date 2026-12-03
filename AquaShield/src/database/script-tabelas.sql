@@ -210,6 +210,7 @@ UNIQUE KEY idx_telemetria_data_hora (data_hora),
 CONSTRAINT fk_diagnostico_telemetria_maquina FOREIGN KEY (fk_maquina) REFERENCES maquina (id)
 );
 
+<<<<<<< HEAD
 >>>>>>> origin/JuliaDashboard
 CREATE TABLE IF NOT EXISTS episodio_gargalo (
 id INT NOT NULL AUTO_INCREMENT,
@@ -306,3 +307,7 @@ INSERT INTO componente (valor_maximo, fk_tipoComponente, fk_definicaoAlerta, fk_
 
 INSERT INTO componente (valor_maximo, fk_tipoComponente, fk_definicaoAlerta, fk_definicaoAlertaCritico) VALUES
 (100, 4, 1, 5);
+ 
+INSERT INTO empresa VALUES
+(1,"Sabesp","1234567891011121314","sabesp@gmail.com");
+ 
