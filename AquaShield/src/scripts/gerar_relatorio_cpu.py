@@ -10,14 +10,15 @@ from slack_sdk.errors import SlackApiError
 # 1. CONFIGURAÇÕES (BANCO DE DADOS E SLACK)
 # ==========================================
 DB_CONFIG = {
-    "host": "localhost",
-    "user": "root",
-    "password": "senha_banco",
-    "database": "aquashield"
+    "host": os.getenv("DB_HOST", "mysql-demo"),
+    "user": os.getenv("DB_USER", "ubuntu"),
+    "password": os.getenv("DB_PASSWORD", "urubu100"),
+    "database": os.getenv("DB_DATABASE", "aquashield"),
+    "port": int(os.getenv("DB_PORT", "3306"))
 }
 
-SLACK_BOT_TOKEN = "codigo_bot"
-SLACK_CHANNEL_ID = "canal_slack"  # Canal #alertas-aquashield
+SLACK_BOT_TOKEN = os.getenv("SLACK_BOT_TOKEN", "")
+SLACK_CHANNEL_ID = os.getenv("SLACK_CHANNEL_ID", "")
 
 
 # ==========================================
