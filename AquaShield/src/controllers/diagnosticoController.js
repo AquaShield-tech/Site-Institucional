@@ -1,214 +1,147 @@
-var diagnosticoModel = require(".././models/diagnosticoModel");
+const diagnosticoModel = require("../models/diagnosticoModel");
 
-var LIMITES_PADRAO = {
-    cpu: { atencao: 50, critico: 80, iowaitAtencao: 15, iowaitCritico: 30 },
-    ram: { atencao: 60, critico: 80, swapAtencao: 15, swapCritico: 40 },
-    disco: {
-        atencao: 80,
-        critico: 90,
-        atividadeAtencao: 70,
-        atividadeCritico: 90,
-        latenciaAtencao: 25,
-        latenciaCritico: 50
-    },
-    rede: {
-        atencao: 50,
-        critico: 80,
-        valorMaximoMbps: 1000,
-        latenciaAtencao: 50,
-        latenciaCritico: 150,
-        errosAtencao: 1,
-        errosCritico: 10
-    }
-};
-
-function montarLimites(rows) {
-    var limites = JSON.parse(JSON.stringify(LIMITES_PADRAO));
-
-    for (var i = 0; i < rows.length; i++) {
-        var r = rows[i];
-        var atencao = r.limite_atencao !== null ? Number(r.limite_atencao) : null;
-        var critico = r.limite_critico !== null ? Number(r.limite_critico) : null;
-        var maximo = r.valor_maximo !== null ? Number(r.valor_maximo) : null;
-
-        if (r.fk_tipo === 1) {
-            if (atencao !== null && atencao > 0) limites.cpu.atencao = atencao;
-            if (critico !== null && critico > 0) limites.cpu.critico = critico;
-        } else if (r.fk_tipo === 2) {
-            if (atencao !== null && atencao > 0) limites.ram.atencao = atencao;
-            if (critico !== null && critico > 0) limites.ram.critico = critico;
-        } else if (r.fk_tipo === 3) {
-            if (atencao !== null && atencao > 0) limites.disco.atencao = atencao;
-            if (critico !== null && critico > 0) limites.disco.critico = critico;
-        } else if (r.fk_tipo === 4) {
-            if (atencao !== null && atencao > 0) limites.rede.atencao = atencao;
-            if (critico !== null && critico > 0) limites.rede.critico = critico;
-            if (maximo !== null && maximo > 0) limites.rede.valorMaximoMbps = maximo;
+async function listarMaquinas(req, res) {
+    try {
+        const idEmpresa = Number(req.params.idEmpresa);
+        if (!idEmpresa) {
+            return res.status(400).json({ erro: "ID da empresa inválido." });
         }
-    }
 
-    return limites;
+        const maquinas = await diagnosticoModel.listarMaquinas(idEmpresa);
+        res.status(200).json(maquinas);
+    } catch (erro) {
+        console.error("Erro ao listar máquinas no diagnóstico:", erro);
+        res.status(500).json({ erro: "Erro ao buscar máquinas." });
+    }
 }
 
-function listarMaquinas(req, res) {
-    var idEmpresa = diagnosticoModel.normalizarInteiro(req.params.idEmpresa);
+async function obterTelemetria(req, res) {
+    try {
+        const idMaquina = Number(req.params.idMaquina);
+        const janela = req.query.janela || "15m";
 
-    if (!idEmpresa) {
-        res.status(400).send("idEmpresa inválido!");
-        return;
+        if (!idMaquina) {
+            return res.status(400).json({ erro: "ID da máquina inválido." });
+        }
+
+        const dados = await diagnosticoModel.buscarTelemetriaExata(idMaquina, janela);
+        res.status(200).json(dados);
+    } catch (erro) {
+        console.error("Erro ao buscar telemetria de diagnóstico:", erro);
+        res.status(500).json({ erro: "Erro ao consultar telemetria." });
     }
-
-    diagnosticoModel.listarMaquinasEmpresa(idEmpresa)
-        .then(function (resultado) {
-            res.status(200).json(resultado);
-        })
-        .catch(function (erro) {
-            console.log(erro);
-            res.status(500).json(erro.sqlMessage || erro.message);
-        });
 }
 
-function buscarDadosDiagnostico(req, res) {
-    var idMaquina = diagnosticoModel.normalizarInteiro(req.params.idMaquina);
-    var janela = req.query.janela || "15m";
+async function listarEpisodios(req, res) {
+    try {
+        const idMaquina = Number(req.params.idMaquina);
+        if (!idMaquina) {
+            return res.status(400).json({ erro: "ID da máquina inválido." });
+        }
 
-    if (!idMaquina) {
-        res.status(400).send("idMaquina inválido!");
-        return;
+        const episodios = await diagnosticoModel.listarEpisodios(idMaquina);
+        res.status(200).json(episodios);
+    } catch (erro) {
+        console.error("Erro ao listar episódios de gargalo:", erro);
+        res.status(500).json({ erro: "Erro ao listar episódios." });
     }
-
-    if (!diagnosticoModel.JANELAS_PERMITIDAS[janela]) {
-        janela = "15m";
-    }
-
-    Promise.all([
-        diagnosticoModel.buscarTelemetria(idMaquina, janela),
-        diagnosticoModel.buscarLimitesMaquina(idMaquina),
-        diagnosticoModel.buscarAlertasRecentes(idMaquina, janela),
-        diagnosticoModel.buscarUltimaColetaMaquina(idMaquina)
-    ])
-        .then(function (resultados) {
-            var telemetria = resultados[0] || [];
-            var limites = montarLimites(resultados[1] || []);
-            var alertasInfo = resultados[2] && resultados[2][0] ? resultados[2][0] : { total_alertas: 0, total_criticos: 0 };
-            var ultimaColeta = resultados[3] && resultados[3][0] ? resultados[3][0] : { ultima_coleta_fmt: null, segundos_desde_ultima: null };
-
-            res.status(200).json({
-                idMaquina: idMaquina,
-                janela: janela,
-                limites: limites,
-                alertas: {
-                    total: Number(alertasInfo.total_alertas) || 0,
-                    criticos: Number(alertasInfo.total_criticos) || 0
-                },
-                ultimaColeta: ultimaColeta,
-                telemetria: telemetria
-            });
-        })
-        .catch(function (erro) {
-            console.log(erro);
-            res.status(500).json(erro.sqlMessage || erro.message);
-        });
 }
 
-function listarEpisodios(req, res) {
-    var idMaquina = diagnosticoModel.normalizarInteiro(req.params.idMaquina);
+async function criarEpisodio(req, res) {
+    try {
+        const {
+            fk_maquina,
+            componente_principal,
+            componentes_correlacionados,
+            severidade,
+            status_investigacao,
+            diagnostico_analista,
+            fk_usuario_analista
+        } = req.body;
 
-    if (!idMaquina) {
-        res.status(400).send("idMaquina inválido!");
-        return;
-    }
+        if (!fk_maquina || !componente_principal || !severidade) {
+            return res.status(400).json({ erro: "Campos obrigatórios ausentes." });
+        }
 
-    diagnosticoModel.listarEpisodios(idMaquina)
-        .then(function (resultado) {
-            res.status(200).json(resultado);
-        })
-        .catch(function (erro) {
-            console.log(erro);
-            res.status(500).json(erro.sqlMessage || erro.message);
+        const resultado = await diagnosticoModel.criarEpisodio({
+            fk_maquina,
+            componente_principal,
+            componentes_correlacionados,
+            severidade,
+            status_investigacao,
+            diagnostico_analista,
+            fk_usuario_analista
         });
+
+        res.status(201).json({ id: resultado.insertId, mensagem: "Episódio registrado." });
+    } catch (erro) {
+        console.error("Erro ao criar episódio de gargalo:", erro);
+        res.status(500).json({ erro: "Erro ao registrar episódio." });
+    }
 }
 
-function criarEpisodio(req, res) {
-    var body = req.body || {};
-    var fkMaquina = diagnosticoModel.normalizarInteiro(body.fkMaquina);
+async function atualizarEpisodio(req, res) {
+    try {
+        const id = Number(req.params.id);
+        if (!id) {
+            return res.status(400).json({ erro: "ID do episódio inválido." });
+        }
 
-    if (!fkMaquina || !body.componentePrincipal || !body.severidade) {
-        res.status(400).send("Dados obrigatórios do episódio não informados!");
-        return;
+        await diagnosticoModel.atualizarEpisodio(id, req.body);
+        res.status(200).json({ mensagem: "Episódio atualizado." });
+    } catch (erro) {
+        console.error("Erro ao atualizar episódio de gargalo:", erro);
+        res.status(500).json({ erro: "Erro ao atualizar episódio." });
     }
-
-    diagnosticoModel.criarEpisodio({
-        fkMaquina: fkMaquina,
-        dataHoraInicio: body.dataHoraInicio,
-        dataHoraFim: body.dataHoraFim,
-        componentePrincipal: body.componentePrincipal,
-        componentesCorrelacionados: body.componentesCorrelacionados,
-        severidade: body.severidade,
-        statusInvestigacao: body.statusInvestigacao || "Aberto",
-        diagnosticoAnalista: body.diagnosticoAnalista,
-        fkUsuarioAnalista: body.fkUsuarioAnalista
-    })
-        .then(function (resultado) {
-            res.status(201).json({ id: resultado.insertId });
-        })
-        .catch(function (erro) {
-            console.log(erro);
-            res.status(500).json(erro.sqlMessage || erro.message);
-        });
 }
 
-function atualizarEpisodio(req, res) {
-    var idEpisodio = diagnosticoModel.normalizarInteiro(req.params.idEpisodio);
-    var body = req.body || {};
+async function excluirEpisodio(req, res) {
+    try {
+        const id = Number(req.params.id);
+        if (!id) {
+            return res.status(400).json({ erro: "ID do episódio inválido." });
+        }
 
-    if (!idEpisodio || !body.statusInvestigacao || !body.severidade || !body.componentePrincipal) {
-        res.status(400).send("Dados obrigatórios para atualização do episódio não informados!");
-        return;
+        await diagnosticoModel.excluirEpisodio(id);
+        res.status(200).json({ mensagem: "Episódio excluído." });
+    } catch (erro) {
+        console.error("Erro ao excluir episódio de gargalo:", erro);
+        res.status(500).json({ erro: "Erro ao excluir episódio." });
     }
-
-    diagnosticoModel.atualizarEpisodio(idEpisodio, {
-        statusInvestigacao: body.statusInvestigacao,
-        severidade: body.severidade,
-        componentePrincipal: body.componentePrincipal,
-        componentesCorrelacionados: body.componentesCorrelacionados,
-        diagnosticoAnalista: body.diagnosticoAnalista,
-        dataHoraFim: body.dataHoraFim,
-        encerrarAgora: Boolean(body.encerrarAgora),
-        fkUsuarioAnalista: body.fkUsuarioAnalista
-    })
-        .then(function (resultado) {
-            res.status(200).json(resultado);
-        })
-        .catch(function (erro) {
-            console.log(erro);
-            res.status(500).json(erro.sqlMessage || erro.message);
-        });
 }
 
-function excluirEpisodio(req, res) {
-    var idEpisodio = diagnosticoModel.normalizarInteiro(req.params.idEpisodio);
+async function enviarRelatorioSlack(req, res) {
+    try {
+        const webhookUrl = process.env.SLACK_WEBHOOK_URL;
+        const { mensagem } = req.body;
 
-    if (!idEpisodio) {
-        res.status(400).send("idEpisodio inválido!");
-        return;
-    }
+        if (!webhookUrl) {
+            return res.status(200).json({ enviado: false, mensagem: "Webhook do Slack não configurado." });
+        }
 
-    diagnosticoModel.excluirEpisodio(idEpisodio)
-        .then(function (resultado) {
-            res.status(200).json(resultado);
-        })
-        .catch(function (erro) {
-            console.log(erro);
-            res.status(500).json(erro.sqlMessage || erro.message);
+        const resposta = await fetch(webhookUrl, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ text: mensagem })
         });
+
+        if (!resposta.ok) {
+            return res.status(502).json({ erro: "Falha ao enviar mensagem ao Slack." });
+        }
+
+        res.status(200).json({ enviado: true, mensagem: "Relatório enviado ao Slack." });
+    } catch (erro) {
+        console.error("Erro ao enviar relatório para o Slack:", erro);
+        res.status(500).json({ erro: "Erro interno ao enviar para o Slack." });
+    }
 }
 
 module.exports = {
     listarMaquinas,
-    buscarDadosDiagnostico,
+    obterTelemetria,
     listarEpisodios,
     criarEpisodio,
     atualizarEpisodio,
-    excluirEpisodio
+    excluirEpisodio,
+    enviarRelatorioSlack
 };
