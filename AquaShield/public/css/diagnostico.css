@@ -40,12 +40,12 @@ body {
 
 /* SIDEBAR */
 .sidebar {
-    width: 258px;
+    width: 240px;
     height: 100vh;
     flex-shrink: 0;
     background-color: var(--sidebar-bg);
     color: white;
-    padding: 18px 14px;
+    padding: 16px 12px;
     transition: width 0.3s ease;
     z-index: 10;
     position: relative;
@@ -68,12 +68,12 @@ body {
     text-decoration: none;
     display: flex;
     align-items: center;
-    gap: 16px;
-    padding: 12px 18px;
+    gap: 14px;
+    padding: 11px 16px;
     border-radius: 8px;
-    font-size: 14px;
+    font-size: 13.5px;
     transition: 0.2s;
-    margin-bottom: 5px;
+    margin-bottom: 4px;
 }
 
 .sidebar ul li.ativo a,
@@ -90,7 +90,7 @@ body {
 .btn-menu {
     display: flex;
     align-items: center;
-    padding: 12px 18px;
+    padding: 10px 16px;
     margin-bottom: 6px;
     border-radius: 8px;
     color: var(--sidebar-text);
@@ -105,8 +105,8 @@ body {
 }
 
 #control-menu:checked ~ .sidebar {
-    width: 78px;
-    padding: 18px 10px;
+    width: 74px;
+    padding: 16px 10px;
 }
 
 #control-menu:checked ~ .sidebar ul li a span {
@@ -115,7 +115,7 @@ body {
 
 #control-menu:checked ~ .sidebar ul li a {
     justify-content: center;
-    padding: 12px 0;
+    padding: 11px 0;
     gap: 0;
 }
 
@@ -130,17 +130,17 @@ body {
 }
 
 .header {
-    height: 54px;
+    height: 50px;
     flex-shrink: 0;
     background-color: white;
     display: flex;
     align-items: center;
-    padding: 0 24px;
+    padding: 0 22px;
     border-bottom: 1px solid #e0e7eb;
 }
 
 .logo img {
-    height: 28px;
+    height: 26px;
     width: auto;
     display: block;
 }
@@ -161,38 +161,39 @@ body {
     display: block;
     color: #8294a2;
     font-size: 10px;
-    margin-top: 2px;
+    margin-top: 1px;
 }
 
-/* ÁREA PRINCIPAL: 100% SEM SCROLL VERTICAL NO DESKTOP */
+/* ÁREA PRINCIPAL: SEM SCROLL VERTICAL NO DESKTOP */
 .area-diagnostico {
     flex: 1;
     min-height: 0;
-    padding: 10px 22px 12px;
+    padding: 10px 20px 12px;
     display: flex;
     flex-direction: column;
     gap: 8px;
     overflow: hidden;
 }
 
-/* TOPO COMPACTO */
+/* TOPO */
 .topo-diagnostico {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 12px;
+    gap: 10px;
     flex-shrink: 0;
 }
 
 .titulo-grupo {
     display: flex;
     align-items: baseline;
-    gap: 10px;
+    gap: 8px;
     min-width: 0;
+    flex: 1;
 }
 
 .titulo-grupo h1 {
-    font-size: 16.5px;
+    font-size: 16px;
     font-weight: 700;
     color: var(--texto);
     letter-spacing: -0.01em;
@@ -216,8 +217,8 @@ body {
 
 .select-maquina {
     height: 30px;
-    min-width: 220px;
-    max-width: 280px;
+    min-width: 185px;
+    max-width: 240px;
     padding: 0 10px;
     border: 1px solid var(--borda);
     border-radius: 8px;
@@ -246,7 +247,7 @@ body {
 .btn-janela {
     border: none;
     background: transparent;
-    padding: 3px 9px;
+    padding: 3px 8px;
     border-radius: 6px;
     font-size: 11.5px;
     font-weight: 600;
@@ -278,6 +279,7 @@ body {
     gap: 5px;
     cursor: pointer;
     transition: 0.15s;
+    white-space: nowrap;
 }
 
 .btn-pdf:hover {
@@ -286,19 +288,14 @@ body {
     background-color: #f4fafc;
 }
 
-.btn-pdf:disabled {
-    opacity: 0.6;
-    cursor: wait;
-}
-
-/* BANNER COMPACTO DE GARGALO PREDOMINANTE */
+/* BANNER DE GARGALO PREDOMINANTE */
 .banner-gargalo {
     border-radius: 10px;
-    padding: 8px 15px;
+    padding: 8px 14px;
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 16px;
+    gap: 14px;
     flex-shrink: 0;
     border: 1px solid #fecaca;
     background-color: #fef2f2;
@@ -399,7 +396,7 @@ body {
     display: flex;
     flex-direction: column;
     justify-content: space-between;
-    min-height: 84px;
+    min-height: 82px;
     transition: border-color 0.2s;
 }
 
@@ -505,11 +502,11 @@ body {
 /* GRÁFICO TEMPORAL FLEXÍVEL */
 .chart-card {
     flex: 1 1 0;
-    min-height: 120px;
+    min-height: 115px;
     background-color: var(--bg-card);
     border: 1px solid var(--borda);
     border-radius: 10px;
-    padding: 9px 16px 8px;
+    padding: 8px 16px;
     display: flex;
     flex-direction: column;
 }
@@ -519,7 +516,7 @@ body {
     align-items: center;
     justify-content: space-between;
     gap: 10px;
-    margin-bottom: 5px;
+    margin-bottom: 4px;
     flex-shrink: 0;
 }
 
@@ -584,267 +581,110 @@ body {
     display: flex;
 }
 
-/* SEÇÃO INFERIOR: EPISÓDIOS DE GARGALO E INVESTIGAÇÃO */
-.episodios-card {
-    flex: 0 0 132px;
+/* SEÇÃO INFERIOR: 3 CARDS POR COMPONENTE */
+.correlacao-card {
+    flex-shrink: 0;
     background-color: var(--bg-card);
     border: 1px solid var(--borda);
     border-radius: 10px;
-    padding: 8px 16px;
+    padding: 8px 16px 10px;
     display: flex;
     flex-direction: column;
-    gap: 5px;
-    min-height: 0;
+    gap: 6px;
 }
 
-.episodios-topo {
+.correlacao-topo {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 10px;
-    flex-shrink: 0;
 }
 
-.episodios-titulo strong {
+.correlacao-titulo strong {
     font-size: 13px;
     font-weight: 700;
     color: var(--texto);
 }
 
-.episodios-titulo span {
+.correlacao-titulo span {
     font-size: 11px;
     color: var(--texto-suave);
     margin-left: 4px;
 }
 
-.btn-novo-episodio {
-    height: 25px;
-    padding: 0 9px;
-    border: 1px solid var(--borda);
-    border-radius: 7px;
-    background: #f8fafc;
-    color: var(--texto);
-    font-size: 11px;
-    font-weight: 600;
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-    cursor: pointer;
-}
-
-.btn-novo-episodio:hover {
-    border-color: var(--azul);
-    color: var(--azul);
-}
-
-.episodios-tabela-wrap {
-    flex: 1;
-    min-height: 0;
-    overflow-y: auto;
-}
-
-.episodios-tabela {
-    width: 100%;
-    border-collapse: collapse;
-    font-size: 11.5px;
-}
-
-.episodios-tabela th {
-    text-align: left;
-    font-size: 10.5px;
-    font-weight: 600;
-    color: var(--texto-suave);
-    padding: 4px 8px;
-    background: #f8fafc;
-    border-bottom: 1px solid var(--borda);
-    position: sticky;
-    top: 0;
-}
-
-.episodios-tabela td {
-    padding: 4px 8px;
-    border-bottom: 1px solid #eef2f5;
-    color: var(--texto);
-    white-space: nowrap;
-}
-
-.episodios-tabela td:last-child {
-    white-space: nowrap;
-    max-width: 340px;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    color: #475569;
-}
-
-.episodios-tabela tbody tr {
-    cursor: pointer;
-    transition: background-color 0.15s;
-}
-
-.episodios-tabela tbody tr:hover {
-    background-color: #f4f9fb;
-}
-
-.tabela-vazia {
-    text-align: center !important;
-    color: var(--texto-suave) !important;
-    cursor: default !important;
-    padding: 10px 8px !important;
-}
-
-.pill-status {
-    display: inline-block;
-    padding: 1px 7px;
-    border-radius: 999px;
-    font-size: 10.5px;
-    font-weight: 600;
-}
-
-.pill-status.aberto,
-.pill-status.investigacao {
-    background: var(--amarelo-fundo);
-    color: var(--amarelo-texto);
-}
-
-.pill-status.resolvido {
-    background: var(--verde-fundo);
-    color: var(--verde-texto);
-}
-
-/* MODAL DE INSPEÇÃO / EDIÇÃO */
-.modal-backdrop {
-    position: fixed;
-    inset: 0;
-    background: rgba(7, 52, 66, 0.45);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    z-index: 2000;
-    padding: 16px;
-}
-
-.modal-backdrop[hidden] {
-    display: none;
-}
-
-.modal-box {
-    width: 100%;
-    max-width: 480px;
-    background: #ffffff;
-    border-radius: 12px;
-    border: 1px solid var(--borda);
-    padding: 18px 20px;
-    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.18);
-}
-
-.modal-cabecalho {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    margin-bottom: 14px;
-}
-
-.modal-cabecalho h3 {
-    font-size: 15px;
-    font-weight: 700;
-}
-
-.btn-fechar-modal {
-    border: none;
-    background: transparent;
-    color: var(--texto-suave);
-    font-size: 16px;
-    cursor: pointer;
-}
-
-.modal-form {
-    display: flex;
-    flex-direction: column;
-    gap: 11px;
-}
-
-.form-linha-2 {
+.diagnostico-componentes-grid {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 10px;
 }
 
-.campo-form {
+.diag-item {
+    background-color: #f8fafc;
+    border: 1px solid #e6edf2;
+    border-radius: 8px;
+    padding: 8px 12px;
+    min-height: 64px;
     display: flex;
     flex-direction: column;
-    gap: 4px;
+    justify-content: center;
+    gap: 3px;
 }
 
-.campo-form label {
-    font-size: 11.5px;
-    font-weight: 600;
-    color: var(--texto-suave);
+.diag-item.estado-critico {
+    background-color: #fef2f2;
+    border-color: #fecaca;
 }
 
-.campo-form input,
-.campo-form select,
-.campo-form textarea {
-    border: 1px solid var(--borda);
-    border-radius: 8px;
-    padding: 7px 10px;
-    font-size: 12.5px;
-    color: var(--texto);
-    outline: none;
+.diag-item.estado-alerta {
+    background-color: #fffbeb;
+    border-color: #fde68a;
 }
 
-.checkbox-encerrar {
-    display: flex;
-    align-items: center;
-    gap: 7px;
-    font-size: 12px;
-    color: #475569;
-    cursor: pointer;
-}
-
-.modal-rodape {
+.diag-item-topo {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    margin-top: 6px;
-}
-
-.modal-rodape-dir {
-    display: flex;
     gap: 8px;
-    margin-left: auto;
 }
 
-.btn-cancelar-ep,
-.btn-salvar-ep,
-.btn-excluir-ep {
-    height: 33px;
-    padding: 0 13px;
-    border-radius: 8px;
+.diag-item-topo strong {
     font-size: 12px;
-    font-weight: 600;
-    cursor: pointer;
-    border: 1px solid var(--borda);
-}
-
-.btn-cancelar-ep {
-    background: #ffffff;
+    font-weight: 700;
     color: var(--texto);
 }
 
-.btn-salvar-ep {
-    background: var(--azul);
-    border-color: var(--azul);
-    color: #ffffff;
+.diag-item-topo span {
+    font-size: 10.5px;
+    font-weight: 600;
+    color: var(--texto-suave);
+    white-space: nowrap;
 }
 
-.btn-excluir-ep {
-    background: var(--vermelho-fundo);
-    border-color: #fecaca;
-    color: var(--vermelho-texto);
+.diag-item p {
+    font-size: 11px;
+    line-height: 1.38;
+    color: #334155;
 }
 
-/* RESPONSIVIDADE */
-@media (max-width: 900px) {
+/* RESPONSIVIDADE (NOTEBOOK, TABLET E MOBILE) */
+@media (max-width: 1200px) {
+    .topo-diagnostico {
+        flex-wrap: wrap;
+        gap: 6px;
+    }
+
+    .titulo-grupo {
+        width: 100%;
+    }
+
+    .controles-topo {
+        width: 100%;
+        justify-content: flex-start;
+        flex-wrap: wrap;
+    }
+}
+
+@media (max-width: 960px) {
     body {
         height: auto;
         min-height: 100vh;
@@ -857,12 +697,27 @@ body {
         overflow: visible;
     }
 
-    .kpi-grid {
+    .kpi-grid,
+    .diagnostico-componentes-grid {
         grid-template-columns: 1fr;
     }
 
     .chart-card {
-        min-height: 220px;
+        min-height: 230px;
+    }
+
+    .banner-gargalo {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 8px;
+    }
+
+    .banner-contador {
+        text-align: left;
+    }
+
+    .banner-desc {
+        white-space: normal;
     }
 }
 
@@ -870,8 +725,8 @@ body {
     .btn-menu {
         display: flex !important;
         position: fixed;
-        top: 12px;
-        left: 16px;
+        top: 10px;
+        left: 14px;
         z-index: 1001;
         padding: 8px 10px;
         margin-bottom: 0;
@@ -881,7 +736,7 @@ body {
     }
 
     .header {
-        padding: 0 16px 0 65px;
+        padding: 0 16px 0 60px;
         justify-content: flex-end;
     }
 
@@ -889,10 +744,10 @@ body {
         position: fixed;
         top: 0;
         left: -100%;
-        width: 270px !important;
+        width: 260px !important;
         height: 100vh;
         z-index: 1000;
-        padding-top: 65px !important;
+        padding-top: 62px !important;
         transition: left 0.3s ease;
         box-shadow: 4px 0 16px rgba(0, 0, 0, 0.3);
     }
@@ -911,24 +766,24 @@ body {
         gap: 16px !important;
     }
 
-    .form-linha-2 {
-        grid-template-columns: 1fr;
-    }
-}
-
-@media print {
-    .sidebar,
-    .controles-topo,
-    .btn-novo-episodio,
-    .modal-backdrop {
-        display: none !important;
+    .titulo-grupo {
+        flex-direction: column;
+        gap: 2px;
     }
 
-    body,
-    .area-direita,
-    .area-diagnostico {
-        height: auto !important;
-        overflow: visible !important;
-        background: white !important;
+    .titulo-grupo h1 {
+        white-space: normal;
+        font-size: 15px;
+    }
+
+    .chart-topo {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 4px;
+    }
+
+    .select-maquina {
+        width: 100%;
+        max-width: none;
     }
 }
