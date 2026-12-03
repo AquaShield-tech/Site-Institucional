@@ -1,5 +1,4 @@
 
-import os
 import time
 
 from io import BytesIO
@@ -29,6 +28,7 @@ def gerar_pdf(titulo, campos, recomendacao):
         getSampleStyleSheet,
         ParagraphStyle
     )
+
     from reportlab.platypus import (
         SimpleDocTemplate,
         Paragraph,
@@ -50,9 +50,8 @@ def gerar_pdf(titulo, campos, recomendacao):
 
     elementos = []
 
-    # ==========================================
+
     # IDENTIDADE VISUAL
-    # ==========================================
 
     azul = colors.HexColor("#073442")
     cinza = colors.HexColor("#F1F5F9")
@@ -136,12 +135,9 @@ def gerar_pdf(titulo, campos, recomendacao):
     )
 
 
-    # ==========================================
     # CABEÇALHO
-    # ==========================================
 
     cabecalho = Table(
-
         [
             [
                 Paragraph(
@@ -156,7 +152,6 @@ def gerar_pdf(titulo, campos, recomendacao):
                 )
             ]
         ],
-
         colWidths=[documento.width]
     )
 
@@ -174,12 +169,9 @@ def gerar_pdf(titulo, campos, recomendacao):
     elementos.append(Spacer(1, 25))
 
 
-    # ==========================================
     # TÍTULO DA OCORRÊNCIA
-    # ==========================================
 
     elementos.append(
-
         Paragraph(
             escape(str(titulo)),
             estilos["TituloOcorrencia"]
@@ -189,9 +181,7 @@ def gerar_pdf(titulo, campos, recomendacao):
     elementos.append(Spacer(1, 18))
 
 
-    # ==========================================
     # TABELA DE INFORMAÇÕES
-    # ==========================================
 
     dados_tabela = []
 
@@ -211,9 +201,7 @@ def gerar_pdf(titulo, campos, recomendacao):
         ])
 
     tabela = Table(
-
         dados_tabela,
-
         colWidths=[
             documento.width * 0.35,
             documento.width * 0.65
@@ -239,13 +227,9 @@ def gerar_pdf(titulo, campos, recomendacao):
             ),
 
             ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
-
             ("LEFTPADDING", (0, 0), (-1, -1), 12),
-
             ("RIGHTPADDING", (0, 0), (-1, -1), 12),
-
             ("TOPPADDING", (0, 0), (-1, -1), 12),
-
             ("BOTTOMPADDING", (0, 0), (-1, -1), 12)
         ])
     )
@@ -254,12 +238,9 @@ def gerar_pdf(titulo, campos, recomendacao):
     elementos.append(Spacer(1, 25))
 
 
-    # ==========================================
     # AÇÃO RECOMENDADA
-    # ==========================================
 
     elementos.append(
-
         Paragraph(
             "Ação recomendada",
             estilos["CampoTabela"]
@@ -269,7 +250,6 @@ def gerar_pdf(titulo, campos, recomendacao):
     elementos.append(Spacer(1, 8))
 
     elementos.append(
-
         Paragraph(
             escape(str(recomendacao)),
             estilos["TextoRelatorio"]
@@ -279,22 +259,14 @@ def gerar_pdf(titulo, campos, recomendacao):
     elementos.append(Spacer(1, 30))
 
 
-    # ==========================================
     # RODAPÉ
-    # ==========================================
 
     elementos.append(
-
         Paragraph(
             "AquaShield | Relatório gerado automaticamente",
             estilos["RodapeRelatorio"]
         )
     )
-
-
-    # ==========================================
-    # FINALIZAR PDF
-    # ==========================================
 
     documento.build(elementos)
 
@@ -310,21 +282,25 @@ def enviar_mensagem(titulo, campos, recomendacao):
     global _proxima_tentativa
     global _aviso_configuracao
 
-    token = os.getenv(
-        "SLACK_BOT_TOKEN", ""
-    ).strip()
 
-    canal = os.getenv(
-        "SLACK_CHANNEL_ID", ""
-    ).strip()
+    # ==========================================
+    # CREDENCIAIS DO SLACK
+    # ==========================================
+
+    token = "seu-token"
+
+    canal = "seu-canal"
+
+
+    # VALIDAR CONFIGURAÇÕES
 
     if not token.startswith("xoxb-") or not canal:
 
         if not _aviso_configuracao:
 
             print(
-                "Slack: configure SLACK_BOT_TOKEN "
-                "e SLACK_CHANNEL_ID."
+                "Slack: configure o token do bot "
+                "e o ID do canal no script."
             )
 
             _aviso_configuracao = True
@@ -336,9 +312,7 @@ def enviar_mensagem(titulo, campos, recomendacao):
         return False
 
 
-    # ==========================================
     # IMPORTAR BIBLIOTECAS
-    # ==========================================
 
     try:
 
@@ -355,12 +329,10 @@ def enviar_mensagem(titulo, campos, recomendacao):
 
         return False
 
-
     try:
 
-        # ==========================================
+
         # GERAR PDF EM MEMÓRIA
-        # ==========================================
 
         pdf = gerar_pdf(
             titulo,
@@ -380,9 +352,7 @@ def enviar_mensagem(titulo, campos, recomendacao):
         )
 
 
-        # ==========================================
         # CONECTAR AO SLACK
-        # ==========================================
 
         cliente = WebClient(
             token=token,
@@ -390,9 +360,7 @@ def enviar_mensagem(titulo, campos, recomendacao):
         )
 
 
-        # ==========================================
         # ENVIAR ARQUIVO PDF
-        # ==========================================
 
         resposta = cliente.files_upload_v2(
 
@@ -425,11 +393,6 @@ def enviar_mensagem(titulo, campos, recomendacao):
             return True
 
         print("Slack: envio do PDF não confirmado.")
-
-
-    # ==========================================
-    # TRATAMENTO DE ERROS
-    # ==========================================
 
     except SlackApiError as erro:
 
@@ -505,8 +468,6 @@ def notificar_disco(
 
         "Normal": 0,
 
-        "Saudável": 0,
-
         "Atenção": 1,
 
         "Alerta": 1,
@@ -565,11 +526,8 @@ def notificar_disco(
     }
 
     sucesso = enviar_mensagem(
-
         f"AquaShield | {severidade} - {metrica}",
-
         campos,
-
         recomendacao
     )
 

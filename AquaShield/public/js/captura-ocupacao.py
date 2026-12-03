@@ -1,4 +1,3 @@
-
 import psutil
 import time
 import platform
@@ -6,7 +5,6 @@ import socket
 import os
 import mysql.connector
 
-from getpass import getpass
 from statistics import linear_regression
 from slack_disco import notificar_disco
 
@@ -19,8 +17,8 @@ SISTEMA = platform.system()
 HOSTNAME = socket.gethostname()
 
 INTERVALO = 5
-HISTORICO_MINIMO = 300  # 5 minutos
-INTERVALO_PREVISAO = 60  # 1 minuto
+HISTORICO_MINIMO = 300
+INTERVALO_PREVISAO = 60
 
 if SISTEMA == "Windows":
 
@@ -36,10 +34,7 @@ else:
         "Sistema operacional não suportado."
     )
 
-DISCO = os.getenv(
-    "DISCO_MONITORADO",
-    DISCO
-)
+DISCO = os.getenv("DISCO_MONITORADO", DISCO)
 
 
 # ==========================================
@@ -50,8 +45,9 @@ senha = os.getenv("DB_PASSWORD")
 
 if senha is None:
 
-    senha = getpass(
-        "Digite a senha do MySQL: "
+    raise SystemExit(
+        "Configure a variável DB_PASSWORD "
+        "no sistema operacional."
     )
 
 conexao = None
@@ -171,17 +167,11 @@ def inserir_captura(
         INSERT INTO leitura_disco (
 
             capacidade_total,
-
             espaco_utilizado,
-
             espaco_livre,
-
             percentual_ocupacao,
-
             data_hora,
-
             fk_maquina,
-
             fk_componente
         )
 
@@ -197,15 +187,10 @@ def inserir_captura(
     """, (
 
         total,
-
         utilizado,
-
         livre,
-
         percentual,
-
         FK_MAQUINA,
-
         FK_COMPONENTE
     ))
 
@@ -240,7 +225,6 @@ def calcular_previsao(livre):
     """, (
 
         FK_MAQUINA,
-
         FK_COMPONENTE
     ))
 
@@ -251,7 +235,6 @@ def calcular_previsao(livre):
         return None
 
     primeira_data = historico[0][0]
-
     ultima_data = historico[-1][0]
 
     tempo_monitorado = (
@@ -334,19 +317,11 @@ try:
 
     conexao = mysql.connector.connect(
 
-        host=os.getenv(
-            "DB_HOST",
-            "localhost"
-        ),
+        host=os.getenv("DB_HOST", "localhost"),
 
-        port=int(
-            os.getenv("DB_PORT", "3306")
-        ),
+        port=int(os.getenv("DB_PORT", "3306")),
 
-        user=os.getenv(
-            "DB_USER",
-            "root"
-        ),
+        user=os.getenv("DB_USER", "root"),
 
         password=senha,
 
@@ -364,19 +339,13 @@ try:
     limite_alerta, limite_critico = consultar_limites()
 
     print("Conexão com MySQL realizada com sucesso!")
-
     print(f"Máquina identificada: {HOSTNAME}")
-
     print(f"ID da máquina: {FK_MAQUINA}")
-
     print(f"ID do componente: {FK_COMPONENTE}")
-
     print(f"Sistema operacional: {SISTEMA}")
-
     print(f"Disco monitorado: {DISCO}")
 
     previsao = None
-
     ultima_previsao = None
 
     while True:
@@ -384,29 +353,27 @@ try:
         disco = psutil.disk_usage(DISCO)
 
         total = converter_gb(disco.total)
-
         utilizado = converter_gb(disco.used)
-
         livre = converter_gb(disco.free)
-
         percentual = disco.percent
 
 
+        # ==========================================
         # SALVAR CAPTURA NO MYSQL
+        # ==========================================
 
         inserir_captura(
 
             total,
-
             utilizado,
-
             livre,
-
             percentual
         )
 
 
+        # ==========================================
         # ATUALIZAR PREVISÃO E LIMITES
+        # ==========================================
 
         agora = time.monotonic()
 
@@ -425,14 +392,14 @@ try:
             ultima_previsao = agora
 
 
+        # ==========================================
         # CLASSIFICAR OCUPAÇÃO
+        # ==========================================
 
         status = classificar_ocupacao(
 
             percentual,
-
             limite_alerta,
-
             limite_critico
         )
 
@@ -473,7 +440,9 @@ try:
         )
 
 
+        # ==========================================
         # EXIBIR INFORMAÇÕES NO TERMINAL
+        # ==========================================
 
         print("----------------------------------------")
 

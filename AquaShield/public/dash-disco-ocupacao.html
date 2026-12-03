@@ -1,10 +1,10 @@
-
 <!DOCTYPE html>
 <html lang="pt-BR">
 
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
     <title>AquaShield | Ocupação</title>
 
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
@@ -12,6 +12,7 @@
     <link rel="stylesheet" href="./css/dash-disco-tds.css">
 
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
     <script src="./js/sessao.js" defer></script>
     <script src="./js/dashboard-ocupacao.js" defer></script>
     <script src="./js/dashboard-avisos.js" defer></script>
@@ -23,12 +24,15 @@
     <input type="checkbox" id="control-menu">
 
     <nav class="sidebar">
+
         <label for="control-menu" class="btn-menu">
             <i class="bi bi-list"></i>
         </label>
 
         <div class="menu_icones">
+
             <ul>
+
                 <li>
                     <a href="inicio.html">
                         <i class="bi bi-house"></i>
@@ -98,13 +102,17 @@
                         <span>Sair da Conta</span>
                     </a>
                 </li>
+
             </ul>
+
         </div>
+
     </nav>
 
     <div class="area-direita">
 
         <header class="header">
+
             <div class="logo">
                 <img src="assets/icon/LOGO .svg" alt="AquaShield">
             </div>
@@ -113,6 +121,7 @@
                 <strong id="b_usuario">Nome</strong>
                 <span id="b_cargo">Cargo</span>
             </div>
+
         </header>
 
         <main class="area-monitoramento main-area">
@@ -120,13 +129,17 @@
             <section class="content">
 
                 <div class="page-heading">
+
                     <div>
+
                         <h1>Ocupação do armazenamento</h1>
 
                         <p class="page-description">
                             Acompanhe a utilização e a evolução do espaço em disco.
                         </p>
+
                     </div>
+
                 </div>
 
                 <!-- SELETOR DE MÁQUINAS -->
@@ -138,31 +151,16 @@
                     </label>
 
                     <select id="seletorMaquina" disabled>
+
                         <option value="">
                             Carregando máquinas...
                         </option>
+
                     </select>
 
                     <span id="mensagemMaquina" role="status"></span>
 
                 </div>
-
-                <!-- NAVEGAÇÃO -->
-
-                <nav class="view-tabs" aria-label="Tipo de monitoramento">
-
-                    <a class="tab-button active tab-link"
-                       href="dash-disco-ocupacao.html"
-                       aria-current="page">
-                        Ocupação
-                    </a>
-
-                    <a class="tab-button tab-link"
-                       href="dash-disco-saude.html">
-                        Saúde
-                    </a>
-
-                </nav>
 
                 <section class="view-panel active" id="viewOcupacao">
 
@@ -185,12 +183,14 @@
                                 </strong>
 
                                 <span class="kpi-detail" id="usedDetail">
-                                    Em todos os volumes monitorados
+                                    No volume monitorado
                                 </span>
 
                             </div>
 
-                            <span class="kpi-status" id="usedStatus">--</span>
+                            <span class="kpi-status" id="usedStatus">
+                                --
+                            </span>
 
                         </article>
 
@@ -214,7 +214,9 @@
 
                             </div>
 
-                            <span class="kpi-status" id="freeStatus">--</span>
+                            <span class="kpi-status" id="freeStatus">
+                                --
+                            </span>
 
                         </article>
 
@@ -233,12 +235,14 @@
                                 </strong>
 
                                 <span class="kpi-detail">
-                                    Capacidade dos volumes monitorados
+                                    Capacidade do volume monitorado
                                 </span>
 
                             </div>
 
-                            <span class="reference-tag">Referência</span>
+                            <span class="reference-tag">
+                                Referência
+                            </span>
 
                         </article>
 
@@ -262,7 +266,9 @@
 
                             </div>
 
-                            <span class="kpi-status" id="forecastStatus">--</span>
+                            <span class="kpi-status" id="forecastStatus">
+                                --
+                            </span>
 
                         </article>
 
@@ -271,8 +277,6 @@
                     <!-- GRÁFICOS -->
 
                     <div class="chart-row">
-
-                        <!-- Crescimento do armazenamento -->
 
                         <article class="chart-card">
 
@@ -299,30 +303,34 @@
 
                             <div class="chart-wrap">
 
-                                <canvas id="occupancyChart"
+                                <canvas
+                                    id="occupancyChart"
                                     aria-label="Gráfico de crescimento do armazenamento">
                                 </canvas>
 
                             </div>
 
                             <div class="chart-footnote">
+
                                 Dados reais coletados pelo servidor monitorado.
                                 A previsão depende de histórico suficiente e crescimento consistente.
+
                             </div>
 
                         </article>
 
-                        <!-- Quantidade de avisos -->
-
                         <article class="warnings-card">
 
                             <div class="warnings-heading">
+
                                 <h2>Quantidade de avisos</h2>
+
                             </div>
 
                             <div class="warnings-chart">
 
-                                <canvas id="occupancyWarningsChart"
+                                <canvas
+                                    id="occupancyWarningsChart"
                                     aria-label="Quantidade de avisos de ocupação">
                                 </canvas>
 
@@ -335,8 +343,10 @@
                 </section>
 
                 <footer class="page-footer">
+
                     <span>© 2026 AquaShield</span>
-                    <span>Monitoramento de armazenamento e integridade física</span>
+                    <span>Monitoramento de armazenamento</span>
+
                 </footer>
 
             </section>

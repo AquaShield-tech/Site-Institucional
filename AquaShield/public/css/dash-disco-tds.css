@@ -1,7 +1,4 @@
-
-/* ========================================
-   CONFIGURAÇÕES GERAIS
-======================================== */
+/* CONFIGURAÇÕES GERAIS */
 
 :root {
     --navy: #073442;
@@ -40,10 +37,7 @@ body {
     display: none;
 }
 
-
-/* ========================================
-   NAVBAR ORIGINAL AQUASHIELD
-======================================== */
+/* NAVBAR ORIGINAL AQUASHIELD */
 
 .sidebar {
     width: 258px;
@@ -120,10 +114,7 @@ body {
     line-height: 1;
 }
 
-
-/* ========================================
-   ÁREA DIREITA
-======================================== */
+/* ÁREA DIREITA */
 
 .area-direita {
     flex: 1;
@@ -133,10 +124,7 @@ body {
     min-height: 0;
 }
 
-
-/* ========================================
-   HEADER ORIGINAL
-======================================== */
+/* HEADER */
 
 .header {
     height: 66px;
@@ -175,10 +163,7 @@ body {
     margin-top: 4px;
 }
 
-
-/* ========================================
-   CONTEÚDO DA DASHBOARD
-======================================== */
+/* CONTEÚDO DA DASHBOARD */
 
 .area-monitoramento {
     flex: 1;
@@ -222,10 +207,7 @@ body {
     margin-top: 4px;
 }
 
-
-/* ========================================
-   SELETOR DE MÁQUINAS
-======================================== */
+/* SELETOR DE MÁQUINAS */
 
 .selecao-maquina {
     display: flex;
@@ -281,51 +263,7 @@ body {
     display: none;
 }
 
-
-/* ========================================
-   ABAS OCUPAÇÃO E SAÚDE
-======================================== */
-
-.view-tabs {
-    display: flex;
-    gap: 6px;
-    border-bottom: 1px solid #dce5ea;
-    flex-shrink: 0;
-}
-
-.tab-button {
-    position: relative;
-    display: flex;
-    align-items: center;
-    gap: 7px;
-    padding: 8px 14px 10px;
-    border: 0;
-    background: transparent;
-    color: #718493;
-    font-size: 11px;
-    font-weight: 600;
-    cursor: pointer;
-    text-decoration: none;
-}
-
-.tab-button.active {
-    color: #087d98;
-}
-
-.tab-button.active::after {
-    content: '';
-    position: absolute;
-    left: 12px;
-    right: 12px;
-    bottom: -1px;
-    height: 3px;
-    border-radius: 3px 3px 0 0;
-    background: #13a99b;
-}
-
-.tab-button:hover {
-    color: #087d98;
-}
+/* PAINEL DE OCUPAÇÃO */
 
 .view-panel {
     display: none;
@@ -343,10 +281,7 @@ body {
     display: none !important;
 }
 
-
-/* ========================================
-   GRID DAS KPIs
-======================================== */
+/* GRID DAS KPIs */
 
 .kpi-grid {
     display: grid;
@@ -358,14 +293,7 @@ body {
     grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
 }
 
-.health-grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-}
-
-
-/* ========================================
-   CARDS DAS KPIs
-======================================== */
+/* CARDS DAS KPIs */
 
 .kpi-card {
     min-width: 0;
@@ -422,10 +350,7 @@ body {
     line-height: 1.3;
 }
 
-
-/* ========================================
-   STATUS DAS KPIs
-======================================== */
+/* STATUS DAS KPIs */
 
 .kpi-status,
 .reference-tag {
@@ -461,10 +386,7 @@ body {
     color: #687984;
 }
 
-
-/* ========================================
-   DISTRIBUIÇÃO DOS GRÁFICOS
-======================================== */
+/* DISTRIBUIÇÃO DOS GRÁFICOS */
 
 .chart-row {
     display: grid;
@@ -476,10 +398,7 @@ body {
     align-items: stretch;
 }
 
-
-/* ========================================
-   CARD DO GRÁFICO PRINCIPAL
-======================================== */
+/* CARD DO GRÁFICO PRINCIPAL */
 
 .chart-card {
     min-height: 300px;
@@ -514,10 +433,7 @@ body {
     margin-top: 4px;
 }
 
-
-/* ========================================
-   LEGENDA DO GRÁFICO PRINCIPAL
-======================================== */
+/* LEGENDA DO GRÁFICO */
 
 .chart-legend {
     display: flex;
@@ -536,28 +452,7 @@ body {
     background: #16a99b;
 }
 
-.multi-legend {
-    gap: 13px;
-}
-
-.multi-legend span {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-}
-
-.legend-dot.disk-one {
-    background: #16a99b;
-}
-
-.legend-dot.disk-two {
-    background: #4c2cdd;
-}
-
-
-/* ========================================
-   DIMENSIONAMENTO DO GRÁFICO PRINCIPAL
-======================================== */
+/* DIMENSIONAMENTO DO GRÁFICO */
 
 .chart-wrap {
     position: relative;
@@ -575,10 +470,7 @@ body {
     height: 100% !important;
 }
 
-
-/* ========================================
-   OBSERVAÇÕES DOS GRÁFICOS
-======================================== */
+/* OBSERVAÇÕES DO GRÁFICO */
 
 .chart-footnote {
     padding-top: 8px;
@@ -589,10 +481,7 @@ body {
     flex-shrink: 0;
 }
 
-
-/* ========================================
-   CARD DE QUANTIDADE DE AVISOS
-======================================== */
+/* CARD DE QUANTIDADE DE AVISOS */
 
 .warnings-card {
     min-height: 300px;
@@ -635,10 +524,7 @@ body {
     height: 100% !important;
 }
 
-
-/* ========================================
-   RODAPÉ
-======================================== */
+/* RODAPÉ */
 
 .page-footer {
     display: flex;
@@ -650,19 +536,12 @@ body {
     flex-shrink: 0;
 }
 
-
-/* ========================================
-   RESPONSIVIDADE - TABLETS
-======================================== */
+/* RESPONSIVIDADE - TABLETS */
 
 @media (max-width: 1120px) {
 
     .kpi-card {
         min-height: 86px;
-    }
-
-    .health-grid {
-        grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
     }
 
     .chart-row {
@@ -692,10 +571,7 @@ body {
     }
 }
 
-
-/* ========================================
-   RESPONSIVIDADE - CELULARES
-======================================== */
+/* RESPONSIVIDADE - CELULARES */
 
 @media (max-width: 768px) {
 
@@ -759,8 +635,7 @@ body {
         min-height: auto;
     }
 
-    .occupancy-grid,
-    .health-grid {
+    .occupancy-grid {
         grid-template-columns: 1fr;
     }
 

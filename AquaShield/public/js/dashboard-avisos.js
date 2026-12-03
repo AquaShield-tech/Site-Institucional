@@ -1,9 +1,6 @@
-
 document.addEventListener("DOMContentLoaded", async () => {
 
-    // ==========================================
-    // 1. CONFIGURAÇÕES
-    // ==========================================
+    // CONFIGURAÇÕES
 
     const INTERVALO = 5000;
     const LIMITE_DESATUALIZACAO = 90000;
@@ -14,10 +11,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     const MENSAGEM_VAZIA =
         "Nenhuma nova ocorrência de alerta ou crítico nas últimas 24 horas.";
 
-
-    // ==========================================
-    // 2. CRIAR MENSAGEM CENTRALIZADA
-    // ==========================================
+    // CRIAR MENSAGEM CENTRALIZADA
 
     function criarMensagem(canvas) {
 
@@ -30,33 +24,19 @@ document.addEventListener("DOMContentLoaded", async () => {
         mensagem.id = canvas.id + "EmptyState";
 
         Object.assign(mensagem.style, {
-
             position: "absolute",
-
             inset: "0",
-
             display: "none",
-
             alignItems: "center",
-
             justifyContent: "center",
-
             textAlign: "center",
-
             padding: "30px",
-
             boxSizing: "border-box",
-
             fontFamily: "Inter, sans-serif",
-
             fontSize: "16px",
-
             lineHeight: "1.6",
-
             color: "#6f8392",
-
             zIndex: "2"
-
         });
 
         mensagem.setAttribute("role", "status");
@@ -66,10 +46,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         return mensagem;
     }
 
-
-    // ==========================================
-    // 3. CRIAR INDICADOR DE AVALIAÇÃO PARCIAL
-    // ==========================================
+    // INDICADOR DE AVALIAÇÃO PARCIAL
 
     function criarIndicadorParcial(canvas) {
 
@@ -80,19 +57,12 @@ document.addEventListener("DOMContentLoaded", async () => {
         const indicador = document.createElement("div");
 
         Object.assign(indicador.style, {
-
             display: "none",
-
             fontSize: "10px",
-
             color: "#a86c0b",
-
             lineHeight: "1.4",
-
             marginTop: "8px",
-
             flexShrink: "0"
-
         });
 
         indicador.setAttribute("role", "status");
@@ -101,7 +71,6 @@ document.addEventListener("DOMContentLoaded", async () => {
 
         return indicador;
     }
-
 
     function atualizarIndicadorParcial(grafico, parcial) {
 
@@ -114,25 +83,17 @@ document.addEventListener("DOMContentLoaded", async () => {
             : "";
 
         grafico.indicadorParcial.style.display = parcial
-
             ? "block"
-
             : "none";
     }
 
-
-    // ==========================================
-    // 4. CRIAR GRÁFICO DE AVISOS
-    // ==========================================
+    // CRIAR GRÁFICO DE AVISOS
 
     function criarGraficoAvisos(idCanvas) {
 
         const canvas = document.getElementById(idCanvas);
 
-        if (!canvas) {
-
-            return null;
-        }
+        if (!canvas) return null;
 
         const grafico = new Chart(canvas, {
 
@@ -147,27 +108,21 @@ document.addEventListener("DOMContentLoaded", async () => {
                     data: [0, 0],
 
                     backgroundColor: [
-
                         COR_CRITICO,
                         COR_ALERTA
-
                     ],
 
                     borderColor: "#ffffff",
 
                     borderWidth: 2
-
                 }]
             },
 
             options: {
 
                 responsive: true,
-
                 maintainAspectRatio: false,
-
                 animation: false,
-
                 cutout: "68%",
 
                 plugins: {
@@ -181,13 +136,10 @@ document.addEventListener("DOMContentLoaded", async () => {
                         labels: {
 
                             usePointStyle: true,
-
                             boxWidth: 8,
 
                             font: {
-
                                 family: "Inter",
-
                                 size: 12
                             },
 
@@ -210,13 +162,9 @@ document.addEventListener("DOMContentLoaded", async () => {
                                             dataset.backgroundColor[index],
 
                                         pointStyle: "circle",
-
                                         lineWidth: 0,
-
                                         hidden: false,
-
                                         index: index
-
                                     })
                                 );
                             }
@@ -226,8 +174,7 @@ document.addEventListener("DOMContentLoaded", async () => {
             }
         });
 
-        grafico.mensagemAvisos =
-            criarMensagem(canvas);
+        grafico.mensagemAvisos = criarMensagem(canvas);
 
         grafico.indicadorParcial =
             criarIndicadorParcial(canvas);
@@ -235,30 +182,19 @@ document.addEventListener("DOMContentLoaded", async () => {
         return grafico;
     }
 
-
-    // ==========================================
-    // 5. ESCONDER GRÁFICO E MOSTRAR MENSAGEM
-    // ==========================================
+    // ESCONDER GRÁFICO E MOSTRAR MENSAGEM
 
     function mostrarMensagem(grafico, texto) {
 
         if (!grafico) return;
 
         grafico.canvas.style.setProperty(
-
             "visibility",
-
             "hidden",
-
             "important"
         );
 
-        grafico.canvas.setAttribute(
-
-            "aria-hidden",
-
-            "true"
-        );
+        grafico.canvas.setAttribute("aria-hidden", "true");
 
         grafico.mensagemAvisos.textContent = texto;
 
@@ -267,10 +203,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         atualizarIndicadorParcial(grafico, false);
     }
 
-
-    // ==========================================
-    // 6. MOSTRAR GRÁFICO
-    // ==========================================
+    // MOSTRAR GRÁFICO
 
     function mostrarGrafico(grafico) {
 
@@ -278,33 +211,20 @@ document.addEventListener("DOMContentLoaded", async () => {
 
         grafico.mensagemAvisos.style.display = "none";
 
-        grafico.canvas.style.removeProperty(
+        grafico.canvas.style.removeProperty("visibility");
 
-            "visibility"
-        );
-
-        grafico.canvas.removeAttribute(
-
-            "aria-hidden"
-        );
+        grafico.canvas.removeAttribute("aria-hidden");
     }
 
-
-    // ==========================================
-    // 7. VERIFICAR HORÁRIO DA CAPTURA
-    // ==========================================
+    // VERIFICAR HORÁRIO DA CAPTURA
 
     function capturaAtualizada(dataHora) {
 
-        if (!dataHora) {
-
-            return false;
-        }
+        if (!dataHora) return false;
 
         const momentoCaptura = Date.parse(dataHora);
 
         if (!Number.isFinite(momentoCaptura)) {
-
             return false;
         }
 
@@ -314,144 +234,75 @@ document.addEventListener("DOMContentLoaded", async () => {
                diferenca <= LIMITE_DESATUALIZACAO;
     }
 
-
-    // ==========================================
-    // 8. ATUALIZAR QUANTIDADE DE AVISOS
-    // ==========================================
+    // ATUALIZAR QUANTIDADE DE AVISOS
 
     function atualizarGraficoAvisos(grafico, dados) {
 
         if (!grafico) return;
 
         const criticos = Number(dados.criticos);
-
         const alertas = Number(dados.alertas);
 
         if (
-
             dados.criticos == null ||
-
             dados.alertas == null ||
-
             !Number.isSafeInteger(criticos) ||
-
             !Number.isSafeInteger(alertas) ||
-
             criticos < 0 ||
-
             alertas < 0
-
         ) {
 
-            throw new Error(
-
-                "Valores de avisos inválidos."
-            );
+            throw new Error("Valores de avisos inválidos.");
         }
 
-
         const parcial = dados.parcial === true;
-
-
-        // ==========================================
-        // NÃO EXISTEM AVISOS
-        // ==========================================
 
         if (criticos === 0 && alertas === 0) {
 
             if (parcial) {
 
                 mostrarMensagem(
-
                     grafico,
-
                     "Avaliação parcial: não há informações suficientes para confirmar a ausência de avisos."
                 );
 
             } else {
 
-                mostrarMensagem(
-
-                    grafico,
-
-                    MENSAGEM_VAZIA
-                );
+                mostrarMensagem(grafico, MENSAGEM_VAZIA);
             }
 
             return;
         }
 
-
-        // ==========================================
-        // EXISTEM AVISOS
-        // ==========================================
-
         grafico.data.datasets[0].data = [
-
             criticos,
-
             alertas
         ];
 
         mostrarGrafico(grafico);
 
-        atualizarIndicadorParcial(
-
-            grafico,
-
-            parcial
-        );
+        atualizarIndicadorParcial(grafico, parcial);
 
         grafico.update("none");
     }
 
-
-    // ==========================================
-    // 9. INICIALIZAR OS GRÁFICOS
-    // ==========================================
+    // INICIALIZAR GRÁFICO
 
     const graficoOcupacao = criarGraficoAvisos(
-
         "occupancyWarningsChart"
     );
 
-    const graficoSaude = criarGraficoAvisos(
-
-        "healthWarningsChart"
-    );
-
     mostrarMensagem(
-
         graficoOcupacao,
-
         "Consultando máquinas..."
     );
 
-    mostrarMensagem(
-
-        graficoSaude,
-
-        "Consultando máquinas..."
-    );
-
-
-    // ==========================================
-    // 10. IDENTIFICAR EMPRESA E MÁQUINA
-    // ==========================================
+    // IDENTIFICAR EMPRESA E MÁQUINA
 
     if (!window.contextoDisco) {
 
         mostrarMensagem(
-
             graficoOcupacao,
-
-            "Aguardando integração do seletor."
-        );
-
-        mostrarMensagem(
-
-            graficoSaude,
-
             "Aguardando integração do seletor."
         );
 
@@ -463,16 +314,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     if (!contexto) {
 
         mostrarMensagem(
-
             graficoOcupacao,
-
-            "Selecione uma máquina para consultar os avisos."
-        );
-
-        mostrarMensagem(
-
-            graficoSaude,
-
             "Selecione uma máquina para consultar os avisos."
         );
 
@@ -481,204 +323,111 @@ document.addEventListener("DOMContentLoaded", async () => {
 
     const { idEmpresa, idMaquina } = contexto;
 
+    // BUSCAR AVISOS
 
-    // ==========================================
-    // 11. BUSCAR AVISOS
-    // ==========================================
-
-    async function buscarAvisos(grafico, tipo) {
+    async function buscarAvisos(grafico) {
 
         if (!grafico) return;
 
-        const prefixo = tipo === "saude"
-
-            ? "/disco/saude"
-
-            : "/disco";
-
         try {
 
-            // CONSULTAR KPIs
-
             const respostaKpis = await fetch(
-
-                `${prefixo}/kpis/${idEmpresa}/${idMaquina}`,
-
+                `/disco/kpis/${idEmpresa}/${idMaquina}`,
                 { cache: "no-store" }
             );
 
-
-            // MÁQUINA SEM CAPTURAS
-
             if (
-
                 respostaKpis.status === 404 ||
-
                 respostaKpis.status === 204
-
             ) {
 
                 mostrarMensagem(
-
                     grafico,
-
                     "Nenhuma captura encontrada para esta máquina."
                 );
 
                 return;
             }
 
-
-            // ERRO NA CONSULTA
-
             if (!respostaKpis.ok) {
 
-                throw new Error(
-
-                    "Erro ao consultar KPIs."
-                );
+                throw new Error("Erro ao consultar KPIs.");
             }
 
-            const dadosKpis =
-                await respostaKpis.json();
+            const dadosKpis = await respostaKpis.json();
 
             const idComponente =
                 Number(dadosKpis.id_componente);
 
             if (
-
                 !Number.isSafeInteger(idComponente) ||
-
                 idComponente <= 0
-
             ) {
 
-                throw new Error(
-
-                    "Componente de disco inválido."
-                );
+                throw new Error("Componente de disco inválido.");
             }
 
-
-            // VERIFICAR SE A CAPTURA ESTÁ ATUALIZADA
-
             const desatualizada =
-
                 !capturaAtualizada(dadosKpis.data_hora);
 
-
-            // CONSULTAR AVISOS
-
             const respostaAvisos = await fetch(
-
-                `${prefixo}/avisos/${idEmpresa}/${idMaquina}/${idComponente}`,
-
+                `/disco/avisos/${idEmpresa}/${idMaquina}/${idComponente}`,
                 { cache: "no-store" }
             );
 
             if (!respostaAvisos.ok) {
 
-                throw new Error(
-
-                    "Erro ao consultar avisos."
-                );
+                throw new Error("Erro ao consultar avisos.");
             }
 
-            const dados =
-                await respostaAvisos.json();
-
-
-            // IDENTIFICAR AVALIAÇÃO PARCIAL
+            const dados = await respostaAvisos.json();
 
             const dadosAvisos = {
-
                 ...dados,
-
                 parcial:
-
                     dados.parcial === true ||
-
                     desatualizada
             };
 
-
-            // ATUALIZAR GRÁFICO
-
             atualizarGraficoAvisos(
-
                 grafico,
-
                 dadosAvisos
             );
 
         } catch (erro) {
 
             console.error(
-
-                `Erro nos avisos de ${tipo}:`,
-
+                "Erro nos avisos de ocupação:",
                 erro
             );
 
             mostrarMensagem(
-
                 grafico,
-
                 "Não foi possível consultar os avisos desta máquina."
             );
 
         } finally {
 
             setTimeout(
-
-                () => buscarAvisos(grafico, tipo),
-
+                () => buscarAvisos(grafico),
                 INTERVALO
             );
         }
     }
 
-
-    // ==========================================
-    // 12. INICIAR MONITORAMENTO
-    // ==========================================
+    // INICIAR MONITORAMENTO
 
     if (graficoOcupacao) {
 
         mostrarMensagem(
-
             graficoOcupacao,
-
             "Consultando avisos..."
         );
 
-        buscarAvisos(
-
-            graficoOcupacao,
-
-            "ocupacao"
-        );
-    }
-
-    if (graficoSaude) {
-
-        mostrarMensagem(
-
-            graficoSaude,
-
-            "Consultando avisos..."
-        );
-
-        buscarAvisos(
-
-            graficoSaude,
-
-            "saude"
-        );
+        buscarAvisos(graficoOcupacao);
     }
 
     console.log(
-
         "AquaShield: monitoramento de avisos iniciado!"
     );
 
