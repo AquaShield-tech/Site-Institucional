@@ -51,6 +51,7 @@ app.use("/configuracao", configuracaoRouter);
 app.use("/historico", historicoRouter);
 app.use("/rede", redeRouter);
 app.use("/gestor", gestorRouter);
+app.use("/cpu", cpuRouter);
 
 app.listen(PORTA_APP, function () {
     console.log(`
