@@ -100,24 +100,5 @@ UNIQUE KEY idx_telemetria_data_hora (data_hora),
 CONSTRAINT fk_diagnostico_telemetria_maquina FOREIGN KEY (fk_maquina) REFERENCES maquina (id)
 );
 
-CREATE TABLE IF NOT EXISTS episodio_gargalo (
-id INT NOT NULL AUTO_INCREMENT,
-fk_maquina INT NOT NULL,
-data_hora_inicio DATETIME NOT NULL,
-data_hora_fim DATETIME NULL,
-componente_principal VARCHAR(30) NOT NULL,
-componentes_correlacionados VARCHAR(120) NULL,
-severidade VARCHAR(20) NOT NULL,
-status_investigacao VARCHAR(30) NOT NULL DEFAULT 'Aberto',
-diagnostico_analista TEXT NULL,
-fk_usuario_analista INT NULL,
-PRIMARY KEY (id),
-KEY idx_episodio_maquina_inicio (fk_maquina, data_hora_inicio),
-KEY idx_episodio_status (status_investigacao),
-CONSTRAINT fk_episodio_gargalo_maquina
-FOREIGN KEY (fk_maquina) REFERENCES maquina (id),
-CONSTRAINT fk_episodio_gargalo_usuario FOREIGN KEY (fk_usuario_analista) REFERENCES usuario (id)
-);
-
 INSERT INTO empresa VALUES
 (1,"Sabesp","1234567891011121314","sabesp@gmail.com");
