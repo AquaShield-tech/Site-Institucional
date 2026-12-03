@@ -1,0 +1,558 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+
+:root {
+    --dash-critico: #dc2626;
+    --dash-alerta: #f59e0b;
+    --dash-ok: #10b981;
+    --dash-primaria: #0d84b2;
+    --dash-sidebar: #073442;
+    --dash-texto: #0f2537;
+    --dash-texto-suave: #64748b;
+    --dash-borda: #e2e8f0;
+    --dash-fundo: #f4f7f9;
+    --card-shadow: 0 2px 12px rgba(15, 37, 55, 0.04), 0 1px 2px rgba(15, 37, 55, 0.02);
+    --card-shadow-hover: 0 10px 24px -6px rgba(13, 132, 178, 0.12), 0 2px 6px rgba(15, 37, 55, 0.04);
+}
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    font-family: 'Inter', sans-serif;
+}
+
+input[type="radio"],
+#control-menu {
+    display: none;
+}
+body {
+    display: flex;
+    min-height: 100vh;
+    width: 100%;
+    background-color: #f4f7f9;
+    overflow: hidden;
+}
+
+.sidebar {
+    width: 258px;
+    height: 100vh;
+    flex-shrink: 0;
+    background-color: var(--dash-sidebar);
+    color: white;
+    padding: 20px 14px;
+    transition: width 0.3s ease;
+    z-index: 10;
+    position: relative;
+    overflow: hidden;
+    white-space: nowrap;
+    display: flex;
+    flex-direction: column;
+}
+
+.sidebar ul {
+    list-style: none;
+    margin-top: 10px;
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+}
+
+.sidebar ul li a {
+    color: #a9c0c9;
+    text-decoration: none;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 15px 18px;
+    border-radius: 8px;
+    font-size: 15px;
+    transition: 0.2s;
+    margin-bottom: 8px;
+}
+
+.sidebar ul li.ativo a {
+    background-color: var(--dash-primaria);
+    color: white;
+}
+
+.sidebar ul li a:hover {
+    background-color: var(--dash-primaria);
+    color: white;
+}
+
+.item-sair {
+    margin-top: auto;
+    margin-bottom: 0 !important;
+}
+
+.btn-menu {
+    display: flex;
+    align-items: center;
+    padding: 15px 18px;
+    margin-bottom: 10px;
+    border-radius: 8px;
+    color: #a9c0c9;
+    cursor: pointer;
+    user-select: none;
+    transition: 0.2s;
+}
+
+.btn-menu i {
+    font-size: 20px;
+    line-height: 1;
+}
+
+#control-menu:checked ~ .sidebar {
+    width: 78px;
+    padding: 20px 10px;
+    overflow: hidden;
+}
+
+#control-menu:checked ~ .sidebar ul li a span,
+#control-menu:checked ~ .sidebar .logo {
+    display: none;
+}
+
+#control-menu:checked ~ .sidebar ul li a {
+    justify-content: center;
+    padding: 15px 0;
+    gap: 0;
+}
+
+#control-menu:checked ~ .sidebar .btn-menu {
+    margin-left: 0;
+}
+
+.area-direita {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    overflow: hidden;
+}
+
+.header {
+    height: 66px;
+    flex-shrink: 0;
+    background-color: white;
+    display: flex;
+    align-items: center;
+    padding: 0 32px;
+    border-bottom: 1px solid #e0e7eb;
+}
+
+.usuario {
+    margin-left: auto;
+    text-align: right;
+    color: #112d40;
+    font-size: 13px;
+}
+
+.usuario strong {
+    display: block;
+    font-weight: 600;
+}
+
+.usuario span {
+    display: block;
+    color: #8294a2;
+    font-size: 10px;
+    margin-top: 4px;
+}
+
+.conteudo {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    overflow-x: hidden;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    padding: 20px;
+    color: #112d40;
+}
+
+.titulo-pagina {
+    font-size: 18px;
+    font-weight: 600;
+}
+
+.cabecalho-pagina {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+}
+
+.seletor-maquina {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-left: auto;
+    color: #5b707d;
+    font-size: 12px;
+    white-space: nowrap;
+}
+
+.seletor-maquina select {
+    min-width: 190px;
+    max-width: 280px;
+    padding: 8px 32px 8px 10px;
+    border: 1px solid #d5e0e5;
+    border-radius: 8px;
+    background: white;
+    color: #112d40;
+    font-size: 12px;
+}
+
+.seletor-maquina select:focus-visible {
+    outline: 2px solid #46bdd8;
+    outline-offset: 2px;
+}
+
+.card {
+    background: white;
+    border: 1px solid #e0e7eb;
+    border-radius: 14px;
+    padding: 18px 16px;
+}
+
+/* Linha de indicadores */
+.indicadores {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+}
+
+.indicador {
+    padding: 12px 18px;
+    display: grid;
+    grid-template-columns: auto 1fr;
+    align-items: baseline;
+    column-gap: 12px;
+}
+
+.indicador h3 {
+    grid-column: 1 / -1;
+    font-size: 12px;
+    font-weight: 500;
+    color: #5b707d;
+    margin-bottom: 4px;
+}
+
+.indicador .valor {
+    font-size: 24px;
+    font-weight: 600;
+    line-height: 1.1;
+}
+
+.indicador p {
+    font-size: 12px;
+    color: #112d40;
+}
+
+.valor.critico { color: #c9141c; }
+.valor.ok { color: #1c8a3e; }
+.valor.neutro { color: #073442; }
+
+/* Linha dos gráficos */
+.graficos {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    min-height: 360px;
+}
+
+.card-grafico {
+    display: flex;
+    flex-direction: column;
+    min-height: 360px;
+}
+
+.card-topo {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 14px;
+}
+
+.card-topo h2 {
+    font-size: 17px;
+    font-weight: 600;
+}
+
+.controles {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.filtros {
+    display: flex;
+    background: #eef2f5;
+    border-radius: 8px;
+    padding: 3px;
+}
+.filtros button {
+    border: 0;
+    background: transparent;
+    color: #5b707d;
+    font-size: 12px;
+    padding: 6px 11px;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: 0.2s;
+}
+
+.filtros button:focus-visible {
+    outline: 2px solid #46bdd8;
+    outline-offset: 2px;
+}
+
+.filtros button.ativo {
+    background: #0d84b2;
+    color: white;
+}
+
+.area-canvas {
+    position: relative;
+    flex: 1;
+    min-height: 240px;
+    overflow: hidden;
+}
+
+/* Previsão: gráfico + cartão de recomendação */
+.previsao-corpo {
+    display: flex;
+    gap: 14px;
+    flex: 1;
+    min-height: 0;
+}
+
+.previsao-corpo .area-canvas {
+    flex: 1;
+    min-width: 0;
+}
+
+.aviso {
+    width: 170px;
+    flex-shrink: 0;
+    align-self: flex-start;
+    background: #eef2f5;
+    border-left: 4px solid #c9141c;
+    border-radius: 6px;
+    padding: 14px;
+    font-size: 12.5px;
+    line-height: 1.45;
+}
+
+.aviso i {
+    display: block;
+    font-size: 24px;
+    color: #c9141c;
+    margin-bottom: 8px;
+    line-height: 1;
+}
+
+.aviso p + p {
+    margin-top: 8px;
+}
+
+.aviso.estavel {
+    border-left-color: #1c8a3e;
+}
+
+.aviso.estavel i {
+    color: #1c8a3e;
+}
+
+.nota-modelo {
+    margin-top: 10px;
+    font-size: 11px;
+    color: #8294a2;
+}
+
+.btn-slack {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 7px 12px;
+    background-color: var(--dash-primaria);
+    color: #ffffff;
+    border: 0;
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background-color 0.2s ease, transform 0.1s ease;
+}
+
+.btn-slack:hover:not(:disabled) {
+    background-color: #0a6c92;
+}
+
+.btn-slack:focus-visible {
+    outline: 2px solid #46bdd8;
+    outline-offset: 2px;
+}
+
+.btn-slack:active:not(:disabled) {
+    transform: scale(0.98);
+}
+
+.btn-slack:disabled {
+    background-color: #9bb8c7;
+    cursor: not-allowed;
+}
+
+/* Responsividade (Tablet e Mobile) */
+@media (min-width: 1101px) and (min-height: 640px) {
+    .conteudo {
+        overflow-y: hidden;
+    }
+
+    .graficos {
+        flex: 1;
+        min-height: 0;
+    }
+
+    .card-grafico,
+    .area-canvas {
+        min-height: 0;
+    }
+}
+
+@media (max-width: 1100px) {
+    .graficos {
+        grid-template-columns: 1fr;
+    }
+    .card-grafico {
+        height: 400px;
+    }
+}
+
+@media (max-width: 768px) {
+    body {
+        overflow: auto !important;
+        height: auto !important;
+    }
+
+    .area-direita {
+        height: auto !important;
+        overflow: visible !important;
+        width: 100%;
+    }
+
+    .btn-menu {
+        display: flex !important;
+        position: fixed;
+        top: 12px;
+        left: 16px;
+        z-index: 1001;
+        padding: 8px 10px;
+        margin-bottom: 0;
+        background: #e8f5f9;
+        border-radius: 8px;
+        color: #073442;
+    }
+
+    .header {
+        padding: 0 16px 0 65px;
+        justify-content: flex-end;
+    }
+
+    .sidebar {
+        position: fixed;
+        top: 0;
+        left: -100%;
+        width: 270px !important;
+        height: 100vh;
+        z-index: 1000;
+        padding-top: 65px !important;
+        transition: left 0.3s ease;
+        box-shadow: 4px 0 16px rgba(0, 0, 0, 0.3);
+    }
+
+    #control-menu:checked ~ .sidebar {
+        left: 0;
+    }
+
+    #control-menu:checked ~ .sidebar ul li a span {
+        display: inline !important;
+    }
+
+    #control-menu:checked ~ .sidebar ul li a {
+        justify-content: flex-start !important;
+        padding: 12px 16px !important;
+        gap: 16px !important;
+    }
+
+    #control-menu:checked ~ .sidebar .logo {
+        display: block !important;
+        margin-bottom: 20px !important;
+    }
+
+    .conteudo {
+        padding: 16px;
+        overflow: visible !important;
+    }
+
+    .indicadores,
+    .grade {
+        grid-template-columns: 1fr;
+    }
+
+    .cabecalho-pagina {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .seletor-maquina {
+        margin-left: 0;
+        width: 100%;
+    }
+
+    .seletor-maquina select {
+        flex: 1;
+        min-width: 0;
+        max-width: none;
+    }
+}
+
+@media (max-width: 700px) {
+    .sidebar {
+        width: 68px;
+        padding: 16px 8px;
+    }
+    .sidebar ul li a span {
+        display: none;
+    }
+    .sidebar ul li a {
+        justify-content: center;
+        padding: 12px 0;
+    }
+    .header {
+        padding: 0 16px;
+    }
+    .conteudo {
+        padding: 14px;
+    }
+    .indicadores {
+        grid-template-columns: 1fr;
+    }
+    .previsao-corpo {
+        flex-direction: column;
+    }
+    .aviso {
+        width: 100%;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    * {
+        transition: none !important;
+    }
+}
