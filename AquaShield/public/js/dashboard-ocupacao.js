@@ -1,4 +1,3 @@
-
 // ==========================================
 // DASHBOARD DE OCUPAÇÃO - AQUASHIELD
 // ==========================================
@@ -14,7 +13,9 @@ document.addEventListener("DOMContentLoaded", async function () {
 
     let graficoOcupacao = null;
 
-    const rodapeGrafico = document.querySelector(".chart-footnote");
+    const rodapeGrafico = document.querySelector(
+        ".chart-footnote"
+    );
 
 
     // ==========================================
@@ -28,12 +29,15 @@ document.addEventListener("DOMContentLoaded", async function () {
             valor === undefined ||
             !Number.isFinite(Number(valor))
         ) {
+
             return "--";
         }
 
         return Number(valor).toLocaleString("pt-BR", {
+
             minimumFractionDigits: casas,
             maximumFractionDigits: casas
+
         });
     }
 
@@ -49,7 +53,9 @@ document.addEventListener("DOMContentLoaded", async function () {
         elemento.textContent = status;
 
         elemento.classList.remove(
+            "normal",
             "warning",
+            "alert",
             "critical",
             "neutral",
             "unavailable"
@@ -57,24 +63,97 @@ document.addEventListener("DOMContentLoaded", async function () {
 
         const situacao = String(status).toLowerCase();
 
-        if (
-            situacao === "alerta" ||
-            situacao === "atenção"
-        ) {
+        if (situacao === "normal") {
+
+            elemento.classList.add("normal");
+
+        } else if (situacao === "atenção") {
 
             elemento.classList.add("warning");
+
+        } else if (situacao === "alerta") {
+
+            elemento.classList.add(
+                id === "forecastStatus"
+                    ? "alert"
+                    : "warning"
+            );
 
         } else if (situacao === "crítico") {
 
             elemento.classList.add("critical");
 
-        } else if (situacao === "estimativa") {
+        } else if (
+            ["estimativa", "sem alta", "aguardando"]
+                .includes(situacao)
+        ) {
 
             elemento.classList.add("neutral");
 
-        } else if (situacao !== "normal") {
+        } else {
 
             elemento.classList.add("unavailable");
+        }
+
+
+        // ALTERAR SOMENTE A COR DO VALOR DA PREVISÃO
+
+        if (id === "forecastStatus") {
+
+            const valor = document.getElementById(
+                "forecastValue"
+            );
+
+            valor.classList.remove(
+                "normal",
+                "warning",
+                "alert",
+                "critical",
+                "neutral",
+                "unavailable"
+            );
+
+            const classe = [
+                "normal",
+                "warning",
+                "alert",
+                "critical",
+                "neutral",
+                "unavailable"
+
+            ].find(classe =>
+                elemento.classList.contains(classe)
+            );
+
+            if (classe) {
+
+                valor.classList.add(classe);
+            }
+        }
+    }
+
+
+    // ==========================================
+    // CLASSIFICAR PREVISÃO DE ESGOTAMENTO
+    // ==========================================
+
+    function classificarPrevisao(dias) {
+
+        if (dias <= 7) {
+
+            return "Crítico";
+
+        } else if (dias <= 15) {
+
+            return "Alerta";
+
+        } else if (dias <= 30) {
+
+            return "Atenção";
+
+        } else {
+
+            return "Normal";
         }
     }
 
@@ -85,10 +164,17 @@ document.addEventListener("DOMContentLoaded", async function () {
 
     function mostrarIndisponivel(mensagem) {
 
-        document.getElementById("usedValue").textContent = "--";
-        document.getElementById("freeValue").textContent = "--";
-        document.getElementById("totalValue").textContent = "--";
-        document.getElementById("forecastValue").textContent = "--";
+        document.getElementById("usedValue").textContent =
+            "--";
+
+        document.getElementById("freeValue").textContent =
+            "--";
+
+        document.getElementById("totalValue").textContent =
+            "--";
+
+        document.getElementById("forecastValue").textContent =
+            "--";
 
         document.getElementById("usedDetail").textContent =
             "Dados indisponíveis";
@@ -100,12 +186,15 @@ document.addEventListener("DOMContentLoaded", async function () {
             "Previsão indisponível";
 
         atualizarStatus("usedStatus", "--");
+
         atualizarStatus("freeStatus", "--");
+
         atualizarStatus("forecastStatus", "--");
 
         if (graficoOcupacao) {
 
             graficoOcupacao.data.labels = [];
+
             graficoOcupacao.data.datasets[0].data = [];
 
             graficoOcupacao.update("none");
@@ -152,6 +241,7 @@ document.addEventListener("DOMContentLoaded", async function () {
     function capturaAtualizada(dataHora) {
 
         if (!dataHora) {
+
             return false;
         }
 
@@ -159,6 +249,7 @@ document.addEventListener("DOMContentLoaded", async function () {
             new Date(dataHora).getTime();
 
         if (!Number.isFinite(momentoCaptura)) {
+
             return false;
         }
 
@@ -206,31 +297,141 @@ document.addEventListener("DOMContentLoaded", async function () {
         // PREVISÃO DE ESGOTAMENTO
         // ==========================================
 
+        const valorPrevisao = document.getElementById(
+            "forecastValue"
+        );
+
+        const detalhePrevisao = document.getElementById(
+            "forecastDetail"
+        );
+
+        const dias = dados.previsao_esgotamento;
+
+        const taxa = dados.crescimento_diario_gb;
+
+        const taxaValida =
+            taxa != null &&
+            Number.isFinite(Number(taxa));
+
+
+        // ==========================================
+        // PREVISÃO CALCULADA
+        // ==========================================
+
         if (
-            dados.previsao_esgotamento !== null &&
-            dados.previsao_esgotamento !== undefined &&
-            Number.isFinite(Number(dados.previsao_esgotamento)) &&
-            Number(dados.previsao_esgotamento) >= 0
+
+            dias != null &&
+
+            typeof dias !== "boolean" &&
+
+            String(dias).trim() !== "" &&
+
+            Number.isFinite(Number(dias)) &&
+
+            Number(dias) >= 0
+
         ) {
 
-            document.getElementById("forecastValue").textContent =
-                `${formatarNumero(dados.previsao_esgotamento)} dias`;
+            valorPrevisao.textContent =
+                `${formatarNumero(dias)} dias`;
 
-            document.getElementById("forecastDetail").textContent =
-                "Estimativa baseada no histórico real";
+            if (
+                Number(dias) === 0 &&
+                Number(dados.espaco_livre) === 0
+            ) {
+
+                detalhePrevisao.textContent =
+                    "Sem espaço livre";
+
+            } else if (
+                taxaValida &&
+                Number(taxa) > 0
+            ) {
+
+                detalhePrevisao.textContent =
+                    `Crescimento estimado: ${formatarNumero(taxa)} GB/dia`;
+
+            } else {
+
+                detalhePrevisao.textContent =
+                    "Estimativa baseada no histórico real";
+            }
 
             atualizarStatus(
                 "forecastStatus",
-                "Estimativa"
+                classificarPrevisao(Number(dias))
             );
+
+
+        // ==========================================
+        // TENDÊNCIA NEGATIVA OU ESTÁVEL
+        // ==========================================
+
+        } else if (
+
+            dados.motivo_previsao ===
+                "sem_tendencia_alta" &&
+
+            taxaValida
+
+        ) {
+
+            valorPrevisao.textContent =
+                "Sem tendência de alta";
+
+            if (Number(taxa) < 0) {
+
+                detalhePrevisao.textContent =
+                    `Redução estimada de ${formatarNumero(Math.abs(Number(taxa)))} GB/dia`;
+
+            } else {
+
+                detalhePrevisao.textContent =
+                    "Armazenamento estável no histórico";
+            }
+
+            atualizarStatus(
+                "forecastStatus",
+                "Sem alta"
+            );
+
+
+        // ==========================================
+        // HISTÓRICO INSUFICIENTE
+        // ==========================================
+
+        } else if (
+
+            dados.motivo_previsao ===
+                "historico_insuficiente"
+
+        ) {
+
+            valorPrevisao.textContent =
+                "Calculando...";
+
+            detalhePrevisao.textContent =
+                "Aguardando histórico suficiente";
+
+            atualizarStatus(
+                "forecastStatus",
+                "Aguardando"
+            );
+
+
+        // ==========================================
+        // DADOS INVÁLIDOS
+        // ==========================================
 
         } else {
 
-            document.getElementById("forecastValue").textContent =
+            valorPrevisao.textContent =
                 "Indisponível";
 
-            document.getElementById("forecastDetail").textContent =
-                "Histórico insuficiente ou sem crescimento";
+            detalhePrevisao.textContent =
+                dados.motivo_previsao === "dados_invalidos"
+                    ? "Não foi possível calcular a tendência"
+                    : "Histórico insuficiente ou sem crescimento";
 
             atualizarStatus(
                 "forecastStatus",
@@ -247,18 +448,22 @@ document.addEventListener("DOMContentLoaded", async function () {
     function calcularEscala(valores) {
 
         const validos = valores.filter(
+
             valor => Number.isFinite(valor)
         );
 
         if (validos.length === 0) {
 
             return {
+
                 minimo: 0,
+
                 maximo: 1
             };
         }
 
         const menor = Math.min(...validos);
+
         const maior = Math.max(...validos);
 
         const amplitude = maior - menor;
@@ -277,7 +482,9 @@ document.addEventListener("DOMContentLoaded", async function () {
             Math.ceil((maior + margem) * 100) / 100;
 
         return {
+
             minimo,
+
             maximo
         };
     }
@@ -292,19 +499,31 @@ document.addEventListener("DOMContentLoaded", async function () {
         const registros = historico.filter(registro =>
 
             registro.espaco_utilizado !== null &&
-            registro.espaco_utilizado !== undefined &&
-            Number.isFinite(Number(registro.espaco_utilizado)) &&
-            Number.isFinite(new Date(registro.data_hora).getTime())
 
+            registro.espaco_utilizado !== undefined &&
+
+            Number.isFinite(
+                Number(registro.espaco_utilizado)
+            ) &&
+
+            Number.isFinite(
+                new Date(registro.data_hora).getTime()
+            )
         );
 
         const horarios = registros.map(registro =>
 
-            new Date(registro.data_hora).toLocaleTimeString("pt-BR", {
-                hour: "2-digit",
-                minute: "2-digit",
-                second: "2-digit"
-            })
+            new Date(registro.data_hora).toLocaleTimeString(
+                "pt-BR",
+                {
+
+                    hour: "2-digit",
+
+                    minute: "2-digit",
+
+                    second: "2-digit"
+                }
+            )
         );
 
         const valores = registros.map(registro =>
@@ -367,6 +586,7 @@ document.addEventListener("DOMContentLoaded", async function () {
                     plugins: {
 
                         legend: {
+
                             display: false
                         },
 
@@ -377,6 +597,7 @@ document.addEventListener("DOMContentLoaded", async function () {
                                 label: function (contexto) {
 
                                     return "Espaço utilizado: " +
+
                                         formatarNumero(
                                             contexto.parsed.y,
                                             4
@@ -391,6 +612,7 @@ document.addEventListener("DOMContentLoaded", async function () {
                         x: {
 
                             ticks: {
+
                                 maxTicksLimit: 8
                             }
                         },
@@ -411,8 +633,8 @@ document.addEventListener("DOMContentLoaded", async function () {
 
                                 callback: function (valor) {
 
-                                    return formatarNumero(valor) +
-                                        " GB";
+                                    return formatarNumero(valor)
+                                        + " GB";
                                 }
                             }
                         }
@@ -452,12 +674,12 @@ document.addEventListener("DOMContentLoaded", async function () {
                 { cache: "no-store" }
             );
 
-
-            // Máquina sem capturas
-
             if (
+
                 respostaKpis.status === 404 ||
+
                 respostaKpis.status === 204
+
             ) {
 
                 mostrarIndisponivel(
