@@ -1,3 +1,4 @@
+
 /* CONFIGURAÇÕES GERAIS */
 
 :root {
@@ -13,6 +14,7 @@
     --background: #f2f6f9;
     --green: #20966b;
     --yellow: #d9952f;
+    --orange: #e87924;
     --red: #d64545;
     --gray: #87949d;
 }
@@ -393,6 +395,75 @@ body {
     color: #687984;
 }
 
+/* ==========================================
+   CRITICIDADE DA PREVISÃO DE ESGOTAMENTO
+   ========================================== */
+
+/* NORMAL - ACIMA DE 30 DIAS */
+
+#forecastValue.normal {
+    color: var(--green);
+}
+
+#forecastStatus.normal {
+    background-color: #e9f7f3;
+    color: var(--green);
+}
+
+/* ATENÇÃO - ACIMA DE 15 ATÉ 30 DIAS */
+
+#forecastValue.warning {
+    color: var(--yellow);
+}
+
+#forecastStatus.warning {
+    background-color: #fff3df;
+    color: #a86c0b;
+}
+
+/* ALERTA - ACIMA DE 7 ATÉ 15 DIAS */
+
+#forecastValue.alert {
+    color: var(--orange);
+}
+
+#forecastStatus.alert {
+    background-color: #ffeddc;
+    color: #c25d16;
+}
+
+/* CRÍTICO - ATÉ 7 DIAS */
+
+#forecastValue.critical {
+    color: var(--red);
+}
+
+#forecastStatus.critical {
+    background-color: #fdeceb;
+    color: #b3302c;
+}
+
+/* PREVISÃO INDISPONÍVEL */
+
+#forecastValue.unavailable,
+#forecastValue.neutral {
+    color: var(--gray);
+}
+
+#forecastStatus.unavailable,
+#forecastStatus.neutral {
+    background-color: #eef2f4;
+    color: #687984;
+}
+
+/* TRANSIÇÃO SUAVE ENTRE AS CORES */
+
+#forecastValue,
+#forecastStatus {
+    transition: color 0.3s ease,
+                background-color 0.3s ease;
+}
+
 /* DISTRIBUIÇÃO DOS GRÁFICOS */
 
 .chart-row {
@@ -665,5 +736,9 @@ body {
     .chart-heading,
     .page-footer {
         flex-wrap: wrap;
+    }
+
+    .header .usuario {
+    display: none;
     }
 }
