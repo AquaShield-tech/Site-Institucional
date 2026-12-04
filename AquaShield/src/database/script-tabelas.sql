@@ -1,95 +1,174 @@
-DROP DATABASE IF EXISTS aquashield;
-CREATE DATABASE IF NOT EXISTS aquashield;
+CREATE DATABASE aquashield;
 USE aquashield;
 
 CREATE TABLE empresa (
-    idEmpresa INT PRIMARY KEY AUTO_INCREMENT,
-    nome VARCHAR(100) NOT NULL,
-    cnpj CHAR(14),
-    email VARCHAR(50)
-); 
-
-CREATE TABLE CCO (
-idCCO INT PRIMARY KEY AUTO_INCREMENT,
-nome VARCHAR(150),
-pais VARCHAR(100),
-estado VARCHAR(100),
-cep CHAR(8),
-FkEmpresa INT,
-CONSTRAINT fkCCOempresa FOREIGN KEY(fkEmpresa) REFERENCES empresa(idEmpresa)
+    id INT NOT NULL AUTO_INCREMENT,
+    razao_social VARCHAR(100) NOT NULL,
+    nome_fantasia VARCHAR(100) NOT NULL,
+    cnpj CHAR(14) NOT NULL UNIQUE,
+    data_cadastro DATETIME NOT NULL,
+    PRIMARY KEY (id)
 );
 
-CREATE TABLE ETA(
-idETA INT PRIMARY KEY AUTO_INCREMENT,
-pais VARCHAR(100),
-numero VARCHAR(150),
-estado VARCHAR(100),
-rua VARCHAR(50),
-CEP CHAR(8),
-fkCCO INT ,
-CONSTRAINT fkCCOETA FOREIGN KEY(fkCCO) REFERENCES CCO(idCCO)
+CREATE TABLE cargo (
+    id INT NOT NULL AUTO_INCREMENT,
+    nome VARCHAR(45) NOT NULL,
+    PRIMARY KEY (id)
 );
 
+CREATE TABLE medida (
+    id INT NOT NULL AUTO_INCREMENT,
+    unidade_medida VARCHAR(45) NOT NULL,
+    PRIMARY KEY (id)
+);
+
+CREATE TABLE status_maquina (
+    id INT NOT NULL AUTO_INCREMENT,
+    estado VARCHAR(15) NOT NULL,
+    PRIMARY KEY (id)
+);
+
+CREATE TABLE descricao_alerta (
+    id INT NOT NULL AUTO_INCREMENT,
+    status_alerta VARCHAR(45) NOT NULL,
+    PRIMARY KEY (id)
+);
+
+CREATE TABLE definicao_alerta (
+    id INT NOT NULL AUTO_INCREMENT,
+    valor_limite DECIMAL(10,2) NOT NULL,
+    fk_alerta_descricao INT NOT NULL,
+    PRIMARY KEY (id),
+    CONSTRAINT fk_definicao_descricao FOREIGN KEY (fk_alerta_descricao) REFERENCES descricao_alerta (id)
+);
 
 CREATE TABLE usuario (
-idUsuario INT PRIMARY KEY AUTO_INCREMENT,
-nome VARCHAR(50),
-email VARCHAR(50),
-senha VARCHAR(50),
-cargo VARCHAR(100)NOT NULL CHECK (cargo IN ("Gestor", "Técnico", "Controlador")),
-fkCCO int,
-fkEmpresa INT,
-fkETA INT,
-CONSTRAINT fkUsuarioCCO FOREIGN KEY (fkCCO) REFERENCES CCO(idCCO),
-CONSTRAINT fkUsuarioEmpresa FOREIGN KEY (fkEmpresa) REFERENCES empresa(idEmpresa),
-CONSTRAINT fkUsuarioETA FOREIGN KEY (fkETA) REFERENCES ETA(idETA)
+    id INT NOT NULL AUTO_INCREMENT,
+    nome VARCHAR(100) NOT NULL,
+    email VARCHAR(50) NOT NULL UNIQUE,
+    senha VARCHAR(100) NOT NULL,
+    telefone VARCHAR(11) NULL UNIQUE,
+    data_cadastro DATETIME NOT NULL,
+    status_atual VARCHAR(15) NOT NULL,
+    fk_empresa INT NOT NULL,
+    fk_cargo INT NOT NULL,
+    PRIMARY KEY (id),
+    CONSTRAINT fk_usuario_empresa FOREIGN KEY (fk_empresa) REFERENCES empresa (id),
+    CONSTRAINT fk_usuario_cargo FOREIGN KEY (fk_cargo) REFERENCES cargo (id)
+);
+
+CREATE TABLE cco (
+    id INT NOT NULL AUTO_INCREMENT,
+    nome VARCHAR(150) NOT NULL,
+    pais VARCHAR(100) NOT NULL,
+    cep CHAR(8) NOT NULL,
+    uf CHAR(2) NOT NULL,
+    fk_empresa INT NOT NULL,
+    ativo TINYINT(1) NOT NULL DEFAULT 1,
+    PRIMARY KEY (id),
+    CONSTRAINT fk_cco_empresa FOREIGN KEY (fk_empresa) REFERENCES empresa (id)
+);
+
+CREATE TABLE tipo_componente (
+    id INT NOT NULL AUTO_INCREMENT,
+    tipo VARCHAR(30) NOT NULL,
+    fk_medida INT NOT NULL,
+    PRIMARY KEY (id),
+    CONSTRAINT fk_tipo_componente_medida FOREIGN KEY (fk_medida) REFERENCES medida (id)
+);
+
+CREATE TABLE eta (
+    id INT NOT NULL AUTO_INCREMENT,
+    pais VARCHAR(100) NOT NULL,
+    uf CHAR(2) NOT NULL,
+    cep CHAR(8) NOT NULL,
+    fk_cco INT NOT NULL,
+    PRIMARY KEY (id),
+    CONSTRAINT fk_eta_cco FOREIGN KEY (fk_cco) REFERENCES cco (id)
+);
+
+CREATE TABLE componente (
+    id INT NOT NULL AUTO_INCREMENT,
+    valor_maximo DOUBLE NOT NULL,
+    fk_tipoComponente INT NOT NULL,
+    fk_definicaoAlerta INT NOT NULL,
+    fk_definicaoAlertaCritico INT NULL,
+    PRIMARY KEY (id),
+    CONSTRAINT fk_componente_tipoComponente FOREIGN KEY (fk_tipoComponente) REFERENCES tipo_componente (id),
+    CONSTRAINT fk_componente_definicaoAlerta FOREIGN KEY (fk_definicaoAlerta) REFERENCES definicao_alerta (id),
+    CONSTRAINT fk_componente_definicaoAlertaCritico FOREIGN KEY (fk_definicaoAlertaCritico) REFERENCES definicao_alerta (id)
+);
+
+CREATE TABLE maquina (
+    id INT NOT NULL AUTO_INCREMENT,
+    hostname VARCHAR(100) NOT NULL,
+    mac_address VARCHAR(17) NOT NULL,
+    sistema_operacional VARCHAR(45) NOT NULL,
+    versao_so VARCHAR(45) NOT NULL,
+    data_cadastro DATETIME NOT NULL,
+    fk_eta INT NOT NULL,
+    ativo TINYINT(1) NOT NULL DEFAULT 1,
+    PRIMARY KEY (id),
+    CONSTRAINT fk_maquina_eta FOREIGN KEY (fk_eta) REFERENCES eta (id)
+);
+
+CREATE TABLE configuracao (
+    fk_maquina INT NOT NULL,
+    fk_componente INT NOT NULL,
+    fk_statusMaquina INT NOT NULL,
+    PRIMARY KEY (fk_maquina, fk_componente),
+    CONSTRAINT fk_configuracao_maquina FOREIGN KEY (fk_maquina) REFERENCES maquina (id),
+    CONSTRAINT fk_configuracao_componente FOREIGN KEY (fk_componente) REFERENCES componente (id),
+    CONSTRAINT fk_configuracao_statusMaquina FOREIGN KEY (fk_statusMaquina) REFERENCES status_maquina (id)
+);
+
+CREATE TABLE leitura (
+    id INT NOT NULL AUTO_INCREMENT,
+    valor DOUBLE NOT NULL,
+    data_hora DATETIME NOT NULL,
+    fk_medida INT NOT NULL,
+    configuracao_fk_maquina INT NOT NULL,
+    configuracao_fk_componente INT NOT NULL,
+    PRIMARY KEY (id),
+    CONSTRAINT fk_leitura_medida FOREIGN KEY (fk_medida) REFERENCES medida (id),
+    CONSTRAINT fk_leitura_configuracao FOREIGN KEY (configuracao_fk_maquina, configuracao_fk_componente) REFERENCES configuracao (fk_maquina, fk_componente)
+);
+
+CREATE TABLE leitura_alerta (
+    fk_leitura INT NOT NULL,
+    fk_definicaoAlerta INT NOT NULL,
+    PRIMARY KEY (fk_leitura, fk_definicaoAlerta),
+    CONSTRAINT fk_leitura_alerta_leitura FOREIGN KEY (fk_leitura) REFERENCES leitura (id),
+    CONSTRAINT fk_leitura_alerta_definicaoAlerta FOREIGN KEY (fk_definicaoAlerta) REFERENCES definicao_alerta (id)
 );
 
 
-CREATE TABLE maquina(
-idMaquina INT PRIMARY KEY AUTO_INCREMENT,
-numeracao VARCHAR(100),
-IPMac CHAR(12),
-fkETA INT,
-CONSTRAINT fkMaquinaETA FOREIGN KEY (fkETA) REFERENCES ETA(idETA));
-
-
-CREATE TABLE componente(
-idComponente INT PRIMARY KEY AUTO_INCREMENT,
-nomeComponente VARCHAR(50),
-unidadeMedida VARCHAR(100)
+CREATE TABLE historico_alteracao (
+    id INT NOT NULL AUTO_INCREMENT,
+    acao VARCHAR(45) NOT NULL,
+    descricao VARCHAR(255) NOT NULL,
+    componente VARCHAR(45) DEFAULT '-',
+    data_hora DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    fk_maquina INT NOT NULL,
+    fk_usuario INT NOT NULL,
+    PRIMARY KEY (id),
+    CONSTRAINT fk_historico_maquina FOREIGN KEY (fk_maquina) REFERENCES maquina (id),
+    CONSTRAINT fk_historico_usuario FOREIGN KEY (fk_usuario) REFERENCES usuario (id)
 );
 
-
-CREATE TABLE registro(
-idRegistro INT PRIMARY KEY AUTO_INCREMENT,
-fkMaquina INT,
-fkComponente INT,
-valorCaptura VARCHAR(500),
-valorMaximo VARCHAR(100),
-dtHora DATETIME DEFAULT CURRENT_TIMESTAMP,
-CONSTRAINT fkMaquinaEmpresaRegistro FOREIGN KEY (fkMaquina) REFERENCES maquina(idMaquina),
-CONSTRAINT fkComponente FOREIGN KEY (fkComponente) REFERENCES Componente(idComponente)
+CREATE TABLE slack (
+    id INT NOT NULL AUTO_INCREMENT,
+    fk_maquina INT NOT NULL,
+    fk_componente INT NOT NULL,
+    nivelAlerta VARCHAR(30) NOT NULL,
+    valorIdentificado DECIMAL(10,2) NOT NULL,
+    limiteConfigurado DECIMAL(10,2) NOT NULL,
+    dataEnvio DATETIME DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (id),
+    CONSTRAINT fk_slack_maquina FOREIGN KEY (fk_maquina) REFERENCES maquina(id),
+    CONSTRAINT fk_slack_componente FOREIGN KEY (fk_componente) REFERENCES componente(id)
 );
 
-CREATE TABLE alertas (
-    idAlertas INT PRIMARY KEY AUTO_INCREMENT,
-    fkMaquina INT,
-    fkComponente INT,
-    descricao VARCHAR(100),
-    nivel VARCHAR(45),
-    dtHora DATETIME DEFAULT CURRENT_TIMESTAMP,
-    CONSTRAINT fkAlertasMaquina FOREIGN KEY (fkMaquina) REFERENCES maquina(idMaquina),
-    CONSTRAINT fkAlertasComponente FOREIGN KEY (fkComponente) REFERENCES componente(idComponente)
-);
-
-<<<<<<< HEAD
-
-INSERT INTO empresa VALUES
-(1,"Sabesp","1234567891011121314","sabesp@gmail.com");
-=======
-<<<<<<< HEAD
-=======
 CREATE TABLE diagnostico_telemetria (
 id INT NOT NULL AUTO_INCREMENT,
 fk_maquina INT NOT NULL,
@@ -103,29 +182,8 @@ disco_atividade_pct DECIMAL(5,2) NULL,
 disco_latencia_leitura_ms DECIMAL(8,2) NULL,
 disco_latencia_escrita_ms DECIMAL(8,2) NULL,
 PRIMARY KEY (id),
-UNIQUE KEY idx_telemetria_data_hora (data_hora),
+KEY idx_telemetria_data_hora (data_hora),
 CONSTRAINT fk_diagnostico_telemetria_maquina FOREIGN KEY (fk_maquina) REFERENCES maquina (id)
-);
-
-<<<<<<< HEAD
->>>>>>> origin/JuliaDashboard
-CREATE TABLE IF NOT EXISTS episodio_gargalo (
-id INT NOT NULL AUTO_INCREMENT,
-fk_maquina INT NOT NULL,
-data_hora_inicio DATETIME NOT NULL,
-data_hora_fim DATETIME NULL,
-componente_principal VARCHAR(30) NOT NULL,
-componentes_correlacionados VARCHAR(120) NULL,
-severidade VARCHAR(20) NOT NULL,
-status_investigacao VARCHAR(30) NOT NULL DEFAULT 'Aberto',
-diagnostico_analista TEXT NULL,
-fk_usuario_analista INT NULL,
-PRIMARY KEY (id),
-KEY idx_episodio_maquina_inicio (fk_maquina, data_hora_inicio),
-KEY idx_episodio_status (status_investigacao),
-CONSTRAINT fk_episodio_gargalo_maquina
-FOREIGN KEY (fk_maquina) REFERENCES maquina (id),
-CONSTRAINT fk_episodio_gargalo_usuario FOREIGN KEY (fk_usuario_analista) REFERENCES usuario (id)
 );
 
 CREATE TABLE IF NOT EXISTS processo_captura (
@@ -204,8 +262,59 @@ INSERT INTO componente (valor_maximo, fk_tipoComponente, fk_definicaoAlerta, fk_
 
 INSERT INTO componente (valor_maximo, fk_tipoComponente, fk_definicaoAlerta, fk_definicaoAlertaCritico) VALUES
 (100, 4, 1, 5);
- 
-INSERT INTO empresa VALUES
-(1,"Sabesp","1234567891011121314","sabesp@gmail.com");
- 
->>>>>>> origin/teste
+
+CREATE TABLE leitura_cpu_detalhada (
+    id INT NOT NULL AUTO_INCREMENT,
+    data_hora DATETIME NOT NULL,
+	fk_maquina INT NOT NULL,
+    utilizacao_total DOUBLE NOT NULL,
+    capacidade_ociosa DOUBLE NOT NULL,
+    tempo_user DOUBLE NOT NULL,
+    tempo_system DOUBLE NOT NULL,
+    tempo_iowait DOUBLE NOT NULL,
+    load_average_1m DOUBLE NOT NULL,
+    frequencia_atual DOUBLE NOT NULL,
+    frequencia_minima DOUBLE NOT NULL,
+    frequencia_maxima DOUBLE NOT NULL,
+    nucleos_fisicos INT NOT NULL,
+    nucleos_logicos INT NOT NULL,
+    utilizacao_por_nucleo JSON NOT NULL,
+    evento_saturacao TINYINT(1) NOT NULL DEFAULT 0,    
+    PRIMARY KEY (id), 
+    CONSTRAINT fk_leitura_cpu_maquina FOREIGN KEY (fk_maquina) REFERENCES maquina (id)
+);
+
+
+-- ==========================================
+-- MONITORAMENTO DE OCUPAÇÃO DO DISCO
+-- ==========================================
+
+CREATE TABLE IF NOT EXISTS leitura_disco (
+    id INT NOT NULL AUTO_INCREMENT,
+
+    capacidade_total DOUBLE NOT NULL,
+
+    espaco_utilizado DOUBLE NOT NULL,
+
+    espaco_livre DOUBLE NOT NULL,
+
+    percentual_ocupacao DOUBLE NOT NULL,
+
+    data_hora DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    fk_maquina INT NOT NULL,
+
+    fk_componente INT NOT NULL,
+
+    PRIMARY KEY (id),
+
+    CONSTRAINT fk_disco_configuracao
+        FOREIGN KEY (fk_maquina, fk_componente)
+        REFERENCES configuracao (fk_maquina, fk_componente),
+
+    INDEX idx_disco_historico (
+        fk_maquina,
+        fk_componente,
+        data_hora
+    )
+);
