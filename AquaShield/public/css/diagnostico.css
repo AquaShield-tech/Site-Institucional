@@ -40,6 +40,7 @@ input[type="radio"],
 }
 body {
     display: flex;
+    height: 100vh;
     min-height: 100vh;
     width: 100%;
     background-color: #f4f7f9;
@@ -47,7 +48,7 @@ body {
 }
 
 .sidebar {
-    width: 240px;
+    width: 258px;
     height: 100vh;
     flex-shrink: 0;
     background-color: var(--dash-sidebar);
@@ -142,31 +143,24 @@ body {
     display: flex;
     flex-direction: column;
     min-width: 0;
-    height: 100vh;
-    overflow: hidden;
+    min-height: 0;
 }
 
 .header {
-    height: 50px;
+    height: 66px;
     flex-shrink: 0;
     background-color: white;
     display: flex;
     align-items: center;
-    padding: 0 22px;
+    padding: 0 32px;
     border-bottom: 1px solid #e0e7eb;
-}
-
-.logo img {
-    height: 26px;
-    width: auto;
-    display: block;
 }
 
 .usuario {
     margin-left: auto;
     text-align: right;
-    color: var(--texto);
-    font-size: 12.5px;
+    color: var(--dash-texto);
+    font-size: 13px;
 }
 
 .usuario strong {
@@ -178,18 +172,20 @@ body {
     display: block;
     color: #8294a2;
     font-size: 10px;
-    margin-top: 1px;
+    margin-top: 4px;
 }
 
 /* ÁREA PRINCIPAL: SEM SCROLL VERTICAL NO DESKTOP */
 .area-diagnostico {
     flex: 1;
     min-height: 0;
+    min-width: 0;
     padding: 10px 20px 12px;
     display: flex;
     flex-direction: column;
     gap: 8px;
-    overflow: hidden;
+    overflow-y: auto;
+    overflow-x: hidden;
 }
 
 /* TOPO */
@@ -738,12 +734,12 @@ body {
     }
 }
 
-@media (max-width: 640px) {
+@media (max-width: 768px) {
     .btn-menu {
         display: flex !important;
         position: fixed;
-        top: 10px;
-        left: 14px;
+        top: 12px;
+        left: 16px;
         z-index: 1001;
         padding: 8px 10px;
         margin-bottom: 0;
@@ -753,7 +749,7 @@ body {
     }
 
     .header {
-        padding: 0 16px 0 60px;
+        padding: 0 16px 0 65px;
         justify-content: flex-end;
     }
 
@@ -761,10 +757,10 @@ body {
         position: fixed;
         top: 0;
         left: -100%;
-        width: 260px !important;
+        width: 270px !important;
         height: 100vh;
         z-index: 1000;
-        padding-top: 62px !important;
+        padding-top: 65px !important;
         transition: left 0.3s ease;
         box-shadow: 4px 0 16px rgba(0, 0, 0, 0.3);
     }

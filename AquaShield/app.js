@@ -31,6 +31,7 @@ var historicoRouter = require("./src/routes/historico");
 var redeRouter = require("./src/routes/rede");
 var gestorRouter = require("./src/routes/gestor");
 var diagnosticoRouter = require("./src/routes/diagnostico");
+var discoRouter = require("./src/routes/disco");
 
 app.use(express.json());
 app.use(express.urlencoded({ extended: false }));
@@ -61,6 +62,7 @@ app.use("/gestor", gestorRouter);
 app.use("/cpu", cpuRouter);
 app.use("/diagnostico", diagnosticoRouter);
 
+app.use("/disco", discoRouter);
 app.listen(PORTA_APP, function () {
     console.log(`
     ##   ##  ######   #####             ####       ##     ######     ##              ##  ##    ####    ######
