@@ -34,9 +34,6 @@ function toast(msg, tipo) {
     if (typeof exibirToast === "function") exibirToast(msg, tipo);
 }
 
-// ------------------------------------------------------------
-// Requisições
-// ------------------------------------------------------------
 function requisitar(url, opcoes) {
     return fetch(url, opcoes).then(function (resposta) {
         return resposta.json().catch(function () { return {}; }).then(function (corpo) {
@@ -48,9 +45,6 @@ function requisitar(url, opcoes) {
     });
 }
 
-// ------------------------------------------------------------
-// Máquinas
-// ------------------------------------------------------------
 function carregarMaquinas() {
     var select = el("selectMaquina");
     var idEmpresa = sessionStorage.FK_EMPRESA;
@@ -95,9 +89,6 @@ function iniciarAtualizacaoAutomatica() {
     temporizador = setInterval(carregarTelemetria, INTERVALO_ATUALIZACAO_MS);
 }
 
-// ------------------------------------------------------------
-// Telemetria (CPU, RAM e Disco — sem média)
-// ------------------------------------------------------------
 function carregarTelemetria() {
     if (!maquinaSelecionada) return;
 
@@ -153,19 +144,16 @@ function renderizarTelemetria(dados) {
     var picoDisco = num(p.pico_disco_atividade_pct);
     var latDisco = num(p.pico_disco_latencia_ms);
 
-    // CPU
     el("valorCpu").textContent = fmt(picoCpu, 1, "%");
     el("metaCpu").textContent = "Limiar " + LIMIARES.cpu + "% · I/O wait " + fmt(p.pico_cpu_iowait_pct, 1, "%");
     el("marcadorCpu").style.left = LIMIARES.cpu + "%";
     pintarKpi("Cpu", classificar(picoCpu, LIMIARES.cpu), picoCpu);
 
-    // RAM
     el("valorRam").textContent = fmt(picoRam, 1, "%");
     el("metaRam").textContent = "Limiar " + LIMIARES.ram + "% · Swap " + fmt(p.pico_swap_pct, 1, "%");
     el("marcadorRam").style.left = LIMIARES.ram + "%";
     pintarKpi("Ram", classificar(picoRam, LIMIARES.ram), picoRam);
 
-    // Disco
     el("valorDisco").textContent = fmt(picoDisco, 1, "%");
     el("metaDisco").textContent = "Limiar " + LIMIARES.disco + "% · Latência " + fmt(latDisco, 1, " ms");
     el("marcadorDisco").style.left = LIMIARES.disco + "%";
@@ -178,19 +166,24 @@ function renderizarTelemetria(dados) {
 
 function renderizarBanner(leituras, picos) {
     var banner = el("bannerGargalo");
-    var acima = 0;
+    var acimaAlgum = 0;
+    var total = leituras.length;
 
     leituras.forEach(function (l) {
-        if ((num(l.cpu_uso_pct) || 0) >= LIMIARES.cpu ||
-            (num(l.ram_uso_pct) || 0) >= LIMIARES.ram ||
-            (num(l.disco_atividade_pct) || 0) >= LIMIARES.disco) {
-            acima++;
+        var cpu = num(l.cpu_uso_pct);
+        var ram = num(l.ram_uso_pct);
+        var disco = num(l.disco_atividade_pct);
+
+        if ((cpu !== null && cpu >= LIMIARES.cpu) ||
+            (ram !== null && ram >= LIMIARES.ram) ||
+            (disco !== null && disco >= LIMIARES.disco)) {
+            acimaAlgum++;
         }
     });
 
-    el("qtdColetasAcima").textContent = acima + " de " + leituras.length;
+    el("qtdColetasAcima").textContent = acimaAlgum + " de " + total;
 
-    if (!leituras.length) {
+    if (!total) {
         banner.className = "banner-gargalo neutro";
         el("gargaloTag").textContent = "SEM DADOS";
         el("gargaloTitulo").textContent = "Nenhuma leitura na janela";
@@ -208,8 +201,9 @@ function renderizarBanner(leituras, picos) {
         banner.className = "banner-gargalo alerta";
         el("gargaloTag").textContent = "GARGALO PREDOMINANTE";
         el("gargaloTitulo").textContent = candidatos[0].nome;
-        el("gargaloDesc").textContent = "O pico de " + candidatos[0].nome +
-            " ultrapassou o limiar em " + acima + " das " + leituras.length + " leituras da janela.";
+        el("gargaloDesc").textContent =
+            acimaAlgum + " de " + total + " leituras tiveram pelo menos um componente acima do seu limiar. " +
+            "O maior pico proporcional ao limite foi de " + candidatos[0].nome + ".";
     } else {
         banner.className = "banner-gargalo normal";
         el("gargaloTag").textContent = "OPERAÇÃO NORMAL";
@@ -218,9 +212,6 @@ function renderizarBanner(leituras, picos) {
     }
 }
 
-// ------------------------------------------------------------
-// Identificação e Correlação por Componente (3 cards)
-// ------------------------------------------------------------
 function pintarDiagItem(idCard, estado) {
     var card = el(idCard);
     if (!card) return;
@@ -245,6 +236,7 @@ function renderizarCorrelacao(leituras, picos) {
     }
 
     var acimaCpu = 0, acimaRam = 0, acimaDisco = 0;
+    var validasCpu = 0, validasRam = 0, validasDisco = 0;
     var maxCpu = -1, horaCpu = "--:--:--";
     var maxRam = -1, horaRam = "--:--:--";
     var maxDisco = -1, horaDisco = "--:--:--";
@@ -255,14 +247,17 @@ function renderizarCorrelacao(leituras, picos) {
         var d = num(l.disco_atividade_pct);
 
         if (c !== null) {
+            validasCpu++;
             if (c >= LIMIARES.cpu) acimaCpu++;
             if (c > maxCpu) { maxCpu = c; horaCpu = formatarHora(l.data_hora); }
         }
         if (r !== null) {
+            validasRam++;
             if (r >= LIMIARES.ram) acimaRam++;
             if (r > maxRam) { maxRam = r; horaRam = formatarHora(l.data_hora); }
         }
         if (d !== null) {
+            validasDisco++;
             if (d >= LIMIARES.disco) acimaDisco++;
             if (d > maxDisco) { maxDisco = d; horaDisco = formatarHora(l.data_hora); }
         }
@@ -270,10 +265,9 @@ function renderizarCorrelacao(leituras, picos) {
 
     var p = picos || {};
 
-    // Card 1: CPU
     el("diagCpuHora").textContent = maxCpu >= 0 ? "Pico às " + horaCpu : "Pico às --:--:--";
     var textoCpu = acimaCpu > 0
-        ? acimaCpu + " de " + leituras.length + " leituras acima de " + LIMIARES.cpu + "% (pico " + fmt(p.pico_cpu_pct, 1, "%") + ")."
+        ? acimaCpu + " de " + validasCpu + " leituras válidas acima de " + LIMIARES.cpu + "% (pico " + fmt(p.pico_cpu_pct, 1, "%") + ")."
         : "Sem violação de limiar (pico " + fmt(p.pico_cpu_pct, 1, "%") + " de " + LIMIARES.cpu + "%).";
     if (num(p.pico_cpu_iowait_pct) !== null) {
         textoCpu += " I/O wait máx.: " + fmt(p.pico_cpu_iowait_pct, 1, "%") + ".";
@@ -281,10 +275,9 @@ function renderizarCorrelacao(leituras, picos) {
     el("diagCpuTexto").textContent = textoCpu;
     pintarDiagItem("diagCpu", classificar(num(p.pico_cpu_pct), LIMIARES.cpu));
 
-    // Card 2: Memória RAM
     el("diagRamHora").textContent = maxRam >= 0 ? "Pico às " + horaRam : "Pico às --:--:--";
     var textoRam = acimaRam > 0
-        ? acimaRam + " de " + leituras.length + " leituras acima de " + LIMIARES.ram + "% (pico " + fmt(p.pico_ram_pct, 1, "%") + ")."
+        ? acimaRam + " de " + validasRam + " leituras válidas acima de " + LIMIARES.ram + "% (pico " + fmt(p.pico_ram_pct, 1, "%") + ")."
         : "Sem violação de limiar (pico " + fmt(p.pico_ram_pct, 1, "%") + " de " + LIMIARES.ram + "%).";
     if (num(p.pico_swap_pct) !== null && num(p.pico_swap_pct) >= LIMIARES.swapAlerta) {
         textoRam += " Pressão acompanhada de Swap em " + fmt(p.pico_swap_pct, 1, "%") + ".";
@@ -294,10 +287,9 @@ function renderizarCorrelacao(leituras, picos) {
     el("diagRamTexto").textContent = textoRam;
     pintarDiagItem("diagRam", classificar(num(p.pico_ram_pct), LIMIARES.ram));
 
-    // Card 3: Disco
     el("diagDiscoHora").textContent = maxDisco >= 0 ? "Pico às " + horaDisco : "Pico às --:--:--";
     var textoDisco = acimaDisco > 0
-        ? acimaDisco + " de " + leituras.length + " leituras acima de " + LIMIARES.disco + "% (atividade " + fmt(p.pico_disco_atividade_pct, 1, "%") + ")."
+        ? acimaDisco + " de " + validasDisco + " leituras válidas acima de " + LIMIARES.disco + "% (atividade " + fmt(p.pico_disco_atividade_pct, 1, "%") + ")."
         : "Sem gargalo de I/O (atividade " + fmt(p.pico_disco_atividade_pct, 1, "%") + " · latência " + fmt(p.pico_disco_latencia_ms, 1, " ms") + ").";
     if (num(p.pico_disco_uso_pct) !== null) {
         textoDisco += " Ocupação: " + fmt(p.pico_disco_uso_pct, 1, "%") + ".";
@@ -312,9 +304,6 @@ function renderizarCorrelacao(leituras, picos) {
     };
 }
 
-// ------------------------------------------------------------
-// Gráfico (janela deslizante de até 10 leituras reais)
-// ------------------------------------------------------------
 function renderizarGrafico(leituras) {
     var vazio = el("chartVazio");
     var legendas = {
@@ -323,13 +312,14 @@ function renderizarGrafico(leituras) {
         "6h": "últimas 6 horas (até 10 leituras)",
         "24h": "últimas 24 horas (até 10 leituras)"
     };
-    el("chartSubtitulo").textContent =
-        "· valores exatos por coleta (sem média), " + (legendas[janelaSelecionada] || "últimas 10 leituras");
-
     var todas = leituras || [];
-    vazio.classList.toggle("visivel", todas.length === 0);
-
     var visiveis = todas.slice(-MAX_LEITURAS_TELA);
+    el("chartSubtitulo").textContent =
+        "· valores exatos por coleta (sem média) · exibindo " + visiveis.length +
+        " de " + todas.length + " leituras do período (" +
+        (legendas[janelaSelecionada] || "últimas 10 leituras") + ")";
+
+    vazio.classList.toggle("visivel", todas.length === 0);
 
     var rotulos = visiveis.map(function (l) {
         var d = new Date(l.data_hora);
@@ -385,9 +375,6 @@ function renderizarGrafico(leituras) {
     });
 }
 
-// ------------------------------------------------------------
-// Gerar Relatório (PDF detalhado + envio para o Slack)
-// ------------------------------------------------------------
 function montarResumoSlack() {
     var p = ultimaTelemetria.picos || {};
     var host = el("selectMaquina").selectedOptions[0] ? el("selectMaquina").selectedOptions[0].textContent : "-";
@@ -489,9 +476,6 @@ function gerarRelatorio() {
         });
 }
 
-// ------------------------------------------------------------
-// Estado vazio e inicialização
-// ------------------------------------------------------------
 function limparTela() {
     ultimaTelemetria = { leituras: [], picos: null };
     renderizarTelemetria(ultimaTelemetria);
