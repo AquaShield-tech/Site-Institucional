@@ -1,8 +1,81 @@
 var pedroDashModel = require("../models/pedroDashModel");
-var PDFDocument = require("pdfkit");
-var { WebClient } = require("@slack/web-api");
+var path = require("path");
+var spawn = require("child_process").spawn;
 
-var slackClient = new WebClient(process.env.SLACK_BOT_TOKEN);
+function comandoPython() {
+    if (process.env.PYTHON_CMD) return process.env.PYTHON_CMD;
+    return process.platform === "win32" ? "python" : "python3";
+}
+
+function lerResultadoPython(saida) {
+    try {
+        return JSON.parse(String(saida || "").trim());
+    } catch (erro) {
+        return null;
+    }
+}
+
+function executarScriptRelatorio(dados) {
+    return new Promise(function (resolve, reject) {
+        var caminhoScript = path.join(__dirname, "../scripts/gerar_relatorio_ram.py");
+        var processo = spawn(comandoPython(), [caminhoScript], {
+            windowsHide: true,
+            stdio: ["pipe", "pipe", "pipe"]
+        });
+        var stdout = "";
+        var stderr = "";
+        var erroEntrada = null;
+        var finalizado = false;
+        var excedeuTempo = false;
+
+        function encerrar(erro, resultado) {
+            if (finalizado) return;
+            finalizado = true;
+            clearTimeout(temporizador);
+            if (erro) reject(erro);
+            else resolve(resultado);
+        }
+
+        var temporizador = setTimeout(function () {
+            excedeuTempo = true;
+            processo.kill();
+        }, 60000);
+
+        processo.stdout.setEncoding("utf8");
+        processo.stderr.setEncoding("utf8");
+        processo.stdout.on("data", function (trecho) { stdout += trecho; });
+        processo.stderr.on("data", function (trecho) { stderr += trecho; });
+        processo.stdin.on("error", function (erro) { erroEntrada = erro; });
+
+        processo.on("error", function (erro) {
+            if (erro.code === "ENOENT") {
+                return encerrar(new Error("Python não encontrado. Instale o Python 3 ou defina PYTHON_CMD."));
+            }
+            encerrar(erro);
+        });
+
+        processo.on("close", function (codigo) {
+            var resultado = lerResultadoPython(stdout);
+
+            if (excedeuTempo) {
+                return encerrar(new Error("Tempo esgotado ao gerar ou enviar o relatório."));
+            }
+            if (erroEntrada) {
+                return encerrar(new Error("Não foi possível enviar os dados do relatório ao Python: " + erroEntrada.message));
+            }
+            if (codigo !== 0 || !resultado || !resultado.ok) {
+                var detalhe = resultado && resultado.erro
+                    ? resultado.erro
+                    : (stderr.trim() || "O script Python terminou sem confirmar o envio.");
+                return encerrar(new Error(detalhe));
+            }
+
+            encerrar(null, resultado);
+        });
+
+        processo.stdin.end(JSON.stringify(dados));
+    });
+}
 
 function lerIdMaquina(req, res) {
     var valor = req.query.idMaquina;
@@ -95,60 +168,6 @@ function buscarFalhas(req, res) {
         });
 }
 
-function gerarBufferPdf(dados) {
-    return new Promise(function (resolve, reject) {
-        var doc = new PDFDocument({ margin: 40, size: "A4" });
-        var chunks = [];
-
-        doc.on("data", function (chunk) { chunks.push(chunk); });
-        doc.on("end", function () { resolve(Buffer.concat(chunks)); });
-        doc.on("error", function (err) { reject(err); });
-
-        // Cabeçalho
-        doc.fillColor("#0d84b2").fontSize(18).text("AquaShield - Relatório de Falhas de Memória RAM");
-        doc.fillColor("#5b707d").fontSize(10)
-           .text(`Emitido em: ${new Date().toLocaleString("pt-BR")} | Período: ${dados.periodo} | Parâmetro de Falha: > ${pedroDashModel.LIMITE_FALHA}%`);
-        doc.moveDown(1.5);
-
-        // Resumo de KPIs
-        doc.fillColor("#112d40").fontSize(13).text("1. Resumo Operacional", { underline: true });
-        doc.moveDown(0.5);
-        doc.fontSize(11)
-           .text(`• Máquinas com RAM em falha (últimas 24h): ${dados.emFalha}`)
-           .text(`• Total de memórias RAM ativas: ${dados.totalAtivos}`)
-           .text(`• Total de ocorrências registradas no período (${dados.periodo}): ${dados.totalOcorrencias}`);
-        doc.moveDown(1.2);
-
-        // Agrupamento do período
-        doc.fontSize(13).text("2. Ocorrências Agrupadas no Período", { underline: true });
-        doc.moveDown(0.5);
-        if (dados.agrupado.length === 0) {
-            doc.fontSize(10).text("Nenhuma falha registrada neste intervalo.");
-        } else {
-            dados.agrupado.forEach(function (item) {
-                doc.fontSize(10).text(`• ${item.label}: ${item.falhas} ocorrência(s)`);
-            });
-        }
-        doc.moveDown(1.2);
-
-        // Histórico detalhado das capturas
-        doc.fontSize(13).text("3. Histórico Detalhado de Erros Capturados (Últimos 30 registros)", { underline: true });
-        doc.moveDown(0.5);
-
-        if (dados.historico.length === 0) {
-            doc.fontSize(10).text("Nenhum evento acima do limite encontrado.");
-        } else {
-            dados.historico.forEach(function (reg) {
-                var nomeMaq = reg.maquina || `Máquina #${reg.id_maquina}`;
-                doc.fontSize(9.5).fillColor("#112d40")
-                   .text(`[${reg.data_hora}] ${nomeMaq} (${reg.cco}) — Uso capturado: ${reg.valor_capturado}%`);
-            });
-        }
-
-        doc.end();
-    });
-}
-
 async function enviarRelatorioSlack(req, res) {
     var idEmpresa = Number(req.params.idEmpresa);
     var periodo = req.params.periodo || "7d";
@@ -158,6 +177,9 @@ async function enviarRelatorioSlack(req, res) {
     if (idMaquina === undefined) return;
     if (!Number.isInteger(idEmpresa) || idEmpresa <= 0) {
         return res.status(400).json({ erro: "idEmpresa inválido." });
+    }
+    if (["24h", "7d", "30d"].indexOf(periodo) === -1) {
+        return res.status(400).json({ erro: "Período inválido." });
     }
 
     try {
@@ -173,8 +195,9 @@ async function enviarRelatorioSlack(req, res) {
             return soma + (Number(item.falhas) || 0);
         }, 0);
 
-        var pdfBuffer = await gerarBufferPdf({
+        await executarScriptRelatorio({
             periodo: periodo,
+            limiteFalha: pedroDashModel.LIMITE_FALHA,
             emFalha: emFalha,
             totalAtivos: totalAtivos,
             totalOcorrencias: totalOcorrencias,
@@ -182,19 +205,9 @@ async function enviarRelatorioSlack(req, res) {
             historico: historicoRes
         });
 
-        var nomeArquivo = `relatorio_ram_aquashield_${periodo}_${Date.now()}.pdf`;
-
-        await slackClient.filesUploadV2({
-            channel_id: process.env.SLACK_CHANNEL_ID,
-            file: pdfBuffer,
-            filename: nomeArquivo,
-            title: `Relatório de Saúde de RAM (${periodo})`,
-            initial_comment: `📊 *Relatório AquaShield (${periodo})* gerado!\n• RAMs em falha (24h): *${emFalha}*\n• Ocorrências no período: *${totalOcorrencias}*`
-        });
-
         res.status(200).json({ mensagem: "Relatório PDF enviado com sucesso para o Slack!" });
     } catch (erro) {
-        console.error("Erro ao gerar/enviar PDF para o Slack:", erro);
+        console.error("Erro ao gerar/enviar relatório RAM para o Slack:", erro);
         res.status(500).json({ erro: "Falha ao enviar relatório para o Slack.", detalhe: erro.message });
     }
 }

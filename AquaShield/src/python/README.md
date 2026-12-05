@@ -29,3 +29,18 @@ python enviar_resumo_slack.py caminho/do/resumo.pdf --mensagem "teste"
 ```
 
 A saída é uma linha JSON (`{"ok": true, ...}` ou `{"ok": false, "erro": "..."}`).
+
+## Relatório RAM da `dash_pedro`
+
+O endpoint `/pedroDash/relatorio-slack` passa os dados RAM consultados pelo servidor para
+`src/scripts/gerar_relatorio_ram.py`, que monta o PDF e o envia ao Slack. Esse script usa
+`SLACK_BOT_TOKEN` e `SLACK_CHANNEL_ID` herdados do processo Node e não altera nem compartilha
+o fluxo de CPU de `gerar_relatorio_cpu.py`.
+
+Instale as dependências do relatório RAM no ambiente Python usado pelo servidor:
+
+```
+python -m pip install -r src/scripts/requirements-ram.txt
+```
+
+O botão **Enviar PDF ao Slack** envia o período e a máquina selecionados na dashboard.
