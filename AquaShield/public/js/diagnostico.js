@@ -136,8 +136,8 @@ function renderizarTelemetria(dados) {
     var total = num(p.total_leituras) || 0;
 
     el("subtituloLeitura").textContent = total > 0
-        ? "Leituras exatas (sem média) · Última " + formatarHora(p.ultima_leitura)
-        : "Leituras exatas (sem média) · Sem leituras na janela";
+        ? "Leituras exatas · Última " + formatarHora(p.ultima_leitura)
+        : "Leituras exatas · Sem leituras na janela";
 
     var picoCpu = num(p.pico_cpu_pct);
     var picoRam = num(p.pico_ram_pct);
@@ -315,7 +315,7 @@ function renderizarGrafico(leituras) {
     var todas = leituras || [];
     var visiveis = todas.slice(-MAX_LEITURAS_TELA);
     el("chartSubtitulo").textContent =
-        "· valores exatos por coleta (sem média) · exibindo " + visiveis.length +
+        "· valores exatos por coleta · exibindo " + visiveis.length +
         " de " + todas.length + " leituras do período (" +
         (legendas[janelaSelecionada] || "últimas 10 leituras") + ")";
 
@@ -384,14 +384,13 @@ function montarResumoSlack() {
         "*AquaShield — Relatório Técnico de Diagnóstico e Gargalos (Analista)*",
         "*Máquina:* `" + host + "` | *Janela:* `" + janelaSelecionada + "` | *Analista:* " + analista,
         "*" + el("gargaloTag").textContent + ":* " + el("gargaloTitulo").textContent +
-        " (" + el("qtdColetasAcima").textContent + " leituras acima do limiar · sem média)",
+        " (" + el("qtdColetasAcima").textContent + " leituras acima do limiar ·)",
         "• *CPU:* " + resumoDiagnostico.cpu,
         "• *Memória RAM:* " + resumoDiagnostico.ram,
         "• *Disco:* " + resumoDiagnostico.disco + " (ocupação " + fmt(p.pico_disco_uso_pct, 1, "%") + ")"
     ].join("\n");
 }
 
-// Monta o PDF do relatório com os dados que estão na tela. Retorna { doc, host, nomeArquivo } ou null.
 function montarPdf() {
     if (!window.jspdf) {
         toast("Biblioteca de PDF não carregada.", "erro");
@@ -413,7 +412,7 @@ function montarPdf() {
     doc.text("AquaShield - Relatório Técnico de Diagnóstico e Gargalos", 14, y); y += 7;
     doc.setFontSize(9.5);
     doc.text("Máquina: " + host + "   |   Janela: " + janelaSelecionada + "   |   Analista: " + analista, 14, y); y += 5;
-    doc.text("Emitido em: " + new Date().toLocaleString("pt-BR") + "   |   Critério: Leituras exatas e picos (sem média)", 14, y); y += 8;
+    doc.text("Emitido em: " + new Date().toLocaleString("pt-BR") + "   |   Critério: Leituras exatas e picos", 14, y); y += 8;
 
     doc.setFontSize(11);
     doc.text("1. Diagnóstico Geral: " + el("gargaloTitulo").textContent, 14, y); y += 5;
