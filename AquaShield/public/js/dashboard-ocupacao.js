@@ -1,26 +1,28 @@
-// ==========================================
-// DASHBOARD DE OCUPAÇÃO - AQUASHIELD
-// ==========================================
-
 document.addEventListener("DOMContentLoaded", async function () {
-
-    // ==========================================
-    // CONFIGURAÇÕES
-    // ==========================================
 
     const INTERVALO = 5000;
     const LIMITE_DESATUALIZACAO = 90000;
 
     let graficoOcupacao = null;
+    let capturaDisponivel = false;
+    let enviandoRelatorio = false;
 
-    const rodapeGrafico = document.querySelector(
-        ".chart-footnote"
-    );
+    const rodapeGrafico = document.querySelector(".chart-footnote");
 
+    const botaoRelatorio = document.getElementById("btnGerarRelatorio");
+    const textoBotaoRelatorio = document.getElementById("textoBotaoRelatorio");
+    const mensagemRelatorio = document.getElementById("mensagemRelatorio");
 
-    // ==========================================
-    // FORMATAÇÃO DOS VALORES
-    // ==========================================
+    // CONTROLAR BOTÃO
+
+    function atualizarBotaoRelatorio() {
+        if (botaoRelatorio) {
+            botaoRelatorio.disabled =
+                !capturaDisponivel || enviandoRelatorio;
+        }
+    }
+
+    // FORMATAR VALORES
 
     function formatarNumero(valor, casas = 2) {
 
@@ -29,152 +31,84 @@ document.addEventListener("DOMContentLoaded", async function () {
             valor === undefined ||
             !Number.isFinite(Number(valor))
         ) {
-
             return "--";
         }
 
         return Number(valor).toLocaleString("pt-BR", {
-
             minimumFractionDigits: casas,
             maximumFractionDigits: casas
-
         });
     }
 
-
-    // ==========================================
-    // STATUS DAS KPIs
-    // ==========================================
+    // ATUALIZAR STATUS
 
     function atualizarStatus(id, status) {
 
         const elemento = document.getElementById(id);
 
-        elemento.textContent = status;
-
-        elemento.classList.remove(
+        const classes = [
             "normal",
             "warning",
             "alert",
             "critical",
             "neutral",
             "unavailable"
-        );
+        ];
+
+        elemento.textContent = status;
+        elemento.classList.remove(...classes);
 
         const situacao = String(status).toLowerCase();
 
+        let classe = "unavailable";
+
         if (situacao === "normal") {
-
-            elemento.classList.add("normal");
-
+            classe = "normal";
         } else if (situacao === "atenção") {
-
-            elemento.classList.add("warning");
-
+            classe = "warning";
         } else if (situacao === "alerta") {
-
-            elemento.classList.add(
-                id === "forecastStatus"
-                    ? "alert"
-                    : "warning"
-            );
-
+            classe = id === "forecastStatus" ? "alert" : "warning";
         } else if (situacao === "crítico") {
-
-            elemento.classList.add("critical");
-
+            classe = "critical";
         } else if (
-            ["estimativa", "sem alta", "aguardando"]
-                .includes(situacao)
+            ["estimativa", "sem alta", "aguardando"].includes(situacao)
         ) {
-
-            elemento.classList.add("neutral");
-
-        } else {
-
-            elemento.classList.add("unavailable");
+            classe = "neutral";
         }
 
-
-        // ALTERAR SOMENTE A COR DO VALOR DA PREVISÃO
+        elemento.classList.add(classe);
 
         if (id === "forecastStatus") {
 
-            const valor = document.getElementById(
-                "forecastValue"
-            );
+            const valor = document.getElementById("forecastValue");
 
-            valor.classList.remove(
-                "normal",
-                "warning",
-                "alert",
-                "critical",
-                "neutral",
-                "unavailable"
-            );
-
-            const classe = [
-                "normal",
-                "warning",
-                "alert",
-                "critical",
-                "neutral",
-                "unavailable"
-
-            ].find(classe =>
-                elemento.classList.contains(classe)
-            );
-
-            if (classe) {
-
-                valor.classList.add(classe);
-            }
+            valor.classList.remove(...classes);
+            valor.classList.add(classe);
         }
     }
 
-
-    // ==========================================
-    // CLASSIFICAR PREVISÃO DE ESGOTAMENTO
-    // ==========================================
+    // CLASSIFICAR PREVISÃO
 
     function classificarPrevisao(dias) {
 
-        if (dias <= 7) {
+        if (dias <= 7) return "Crítico";
+        if (dias <= 15) return "Alerta";
+        if (dias <= 30) return "Atenção";
 
-            return "Crítico";
-
-        } else if (dias <= 15) {
-
-            return "Alerta";
-
-        } else if (dias <= 30) {
-
-            return "Atenção";
-
-        } else {
-
-            return "Normal";
-        }
+        return "Normal";
     }
 
-
-    // ==========================================
     // DADOS INDISPONÍVEIS
-    // ==========================================
 
     function mostrarIndisponivel(mensagem) {
 
-        document.getElementById("usedValue").textContent =
-            "--";
+        capturaDisponivel = false;
+        atualizarBotaoRelatorio();
 
-        document.getElementById("freeValue").textContent =
-            "--";
-
-        document.getElementById("totalValue").textContent =
-            "--";
-
-        document.getElementById("forecastValue").textContent =
-            "--";
+        document.getElementById("usedValue").textContent = "--";
+        document.getElementById("freeValue").textContent = "--";
+        document.getElementById("totalValue").textContent = "--";
+        document.getElementById("forecastValue").textContent = "--";
 
         document.getElementById("usedDetail").textContent =
             "Dados indisponíveis";
@@ -186,30 +120,23 @@ document.addEventListener("DOMContentLoaded", async function () {
             "Previsão indisponível";
 
         atualizarStatus("usedStatus", "--");
-
         atualizarStatus("freeStatus", "--");
-
         atualizarStatus("forecastStatus", "--");
 
         if (graficoOcupacao) {
 
             graficoOcupacao.data.labels = [];
-
             graficoOcupacao.data.datasets[0].data = [];
 
             graficoOcupacao.update("none");
         }
 
         if (rodapeGrafico) {
-
             rodapeGrafico.textContent = mensagem;
         }
     }
 
-
-    // ==========================================
-    // IDENTIFICAR EMPRESA E MÁQUINA
-    // ==========================================
+    // IDENTIFICAR MÁQUINA
 
     if (!window.contextoDisco) {
 
@@ -233,37 +160,89 @@ document.addEventListener("DOMContentLoaded", async function () {
 
     const { idEmpresa, idMaquina } = contexto;
 
+    // GERAR RELATÓRIO E ENVIAR AO SLACK
 
-    // ==========================================
-    // VERIFICAR HORÁRIO DA CAPTURA
-    // ==========================================
+    if (botaoRelatorio && textoBotaoRelatorio && mensagemRelatorio) {
+
+        botaoRelatorio.addEventListener("click", async () => {
+
+            if (enviandoRelatorio || !capturaDisponivel) return;
+
+            enviandoRelatorio = true;
+
+            atualizarBotaoRelatorio();
+
+            textoBotaoRelatorio.textContent = "Enviando...";
+
+            mensagemRelatorio.dataset.tipo = "";
+            mensagemRelatorio.textContent =
+                "Gerando PDF e enviando ao Slack...";
+
+            try {
+
+                const resposta = await fetch(
+                    `/disco/relatorio/${idEmpresa}/${idMaquina}`,
+                    {
+                        method: "POST",
+                        credentials: "same-origin",
+                        headers: {
+                            "X-AquaShield-Report": "1"
+                        }
+                    }
+                );
+
+                const dados = await resposta.json();
+
+                if (!resposta.ok || dados.sucesso !== true) {
+
+                    throw new Error(
+                        dados.mensagem ||
+                        "Não foi possível confirmar o envio."
+                    );
+                }
+
+                mensagemRelatorio.dataset.tipo = "sucesso";
+
+                mensagemRelatorio.textContent =
+                    "Relatório enviado ao Slack!";
+
+            } catch (erro) {
+
+                mensagemRelatorio.dataset.tipo = "erro";
+
+                mensagemRelatorio.textContent =
+                    erro.message ||
+                    "Envio não confirmado. Verifique o Slack.";
+
+            } finally {
+
+                enviandoRelatorio = false;
+
+                textoBotaoRelatorio.textContent =
+                    "Gerar relatório";
+
+                atualizarBotaoRelatorio();
+            }
+        });
+    }
+
+    // VALIDAR HORÁRIO DA CAPTURA
 
     function capturaAtualizada(dataHora) {
 
-        if (!dataHora) {
+        if (!dataHora) return false;
 
-            return false;
-        }
+        const momentoCaptura = new Date(dataHora).getTime();
 
-        const momentoCaptura =
-            new Date(dataHora).getTime();
+        if (!Number.isFinite(momentoCaptura)) return false;
 
-        if (!Number.isFinite(momentoCaptura)) {
-
-            return false;
-        }
-
-        const diferenca =
-            Date.now() - momentoCaptura;
+        const diferenca = Date.now() - momentoCaptura;
 
         return diferenca >= -30000 &&
-               diferenca <= LIMITE_DESATUALIZACAO;
+            diferenca <= LIMITE_DESATUALIZACAO;
     }
 
-
-    // ==========================================
     // ATUALIZAR KPIs
-    // ==========================================
 
     function atualizarKpis(dados) {
 
@@ -282,54 +261,24 @@ document.addEventListener("DOMContentLoaded", async function () {
         document.getElementById("freeDetail").textContent =
             "Disponível para utilização";
 
-        atualizarStatus(
-            "usedStatus",
-            dados.status_ocupacao
-        );
+        atualizarStatus("usedStatus", dados.status_ocupacao);
+        atualizarStatus("freeStatus", dados.status_ocupacao);
 
-        atualizarStatus(
-            "freeStatus",
-            dados.status_ocupacao
-        );
-
-
-        // ==========================================
-        // PREVISÃO DE ESGOTAMENTO
-        // ==========================================
-
-        const valorPrevisao = document.getElementById(
-            "forecastValue"
-        );
-
-        const detalhePrevisao = document.getElementById(
-            "forecastDetail"
-        );
+        const valorPrevisao = document.getElementById("forecastValue");
+        const detalhePrevisao = document.getElementById("forecastDetail");
 
         const dias = dados.previsao_esgotamento;
-
         const taxa = dados.crescimento_diario_gb;
 
         const taxaValida =
-            taxa != null &&
-            Number.isFinite(Number(taxa));
-
-
-        // ==========================================
-        // PREVISÃO CALCULADA
-        // ==========================================
+            taxa != null && Number.isFinite(Number(taxa));
 
         if (
-
             dias != null &&
-
             typeof dias !== "boolean" &&
-
             String(dias).trim() !== "" &&
-
             Number.isFinite(Number(dias)) &&
-
             Number(dias) >= 0
-
         ) {
 
             valorPrevisao.textContent =
@@ -343,10 +292,7 @@ document.addEventListener("DOMContentLoaded", async function () {
                 detalhePrevisao.textContent =
                     "Sem espaço livre";
 
-            } else if (
-                taxaValida &&
-                Number(taxa) > 0
-            ) {
+            } else if (taxaValida && Number(taxa) > 0) {
 
                 detalhePrevisao.textContent =
                     `Crescimento estimado: ${formatarNumero(taxa)} GB/dia`;
@@ -362,18 +308,9 @@ document.addEventListener("DOMContentLoaded", async function () {
                 classificarPrevisao(Number(dias))
             );
 
-
-        // ==========================================
-        // TENDÊNCIA NEGATIVA OU ESTÁVEL
-        // ==========================================
-
         } else if (
-
-            dados.motivo_previsao ===
-                "sem_tendencia_alta" &&
-
+            dados.motivo_previsao === "sem_tendencia_alta" &&
             taxaValida
-
         ) {
 
             valorPrevisao.textContent =
@@ -390,125 +327,71 @@ document.addEventListener("DOMContentLoaded", async function () {
                     "Armazenamento estável no histórico";
             }
 
-            atualizarStatus(
-                "forecastStatus",
-                "Sem alta"
-            );
-
-
-        // ==========================================
-        // HISTÓRICO INSUFICIENTE
-        // ==========================================
+            atualizarStatus("forecastStatus", "Sem alta");
 
         } else if (
-
-            dados.motivo_previsao ===
-                "historico_insuficiente"
-
+            dados.motivo_previsao === "historico_insuficiente"
         ) {
 
-            valorPrevisao.textContent =
-                "Calculando...";
+            valorPrevisao.textContent = "Calculando...";
 
             detalhePrevisao.textContent =
                 "Aguardando histórico suficiente";
 
-            atualizarStatus(
-                "forecastStatus",
-                "Aguardando"
-            );
-
-
-        // ==========================================
-        // DADOS INVÁLIDOS
-        // ==========================================
+            atualizarStatus("forecastStatus", "Aguardando");
 
         } else {
 
-            valorPrevisao.textContent =
-                "Indisponível";
+            valorPrevisao.textContent = "Indisponível";
 
             detalhePrevisao.textContent =
                 dados.motivo_previsao === "dados_invalidos"
                     ? "Não foi possível calcular a tendência"
                     : "Histórico insuficiente ou sem crescimento";
 
-            atualizarStatus(
-                "forecastStatus",
-                "--"
-            );
+            atualizarStatus("forecastStatus", "--");
         }
     }
 
-
-    // ==========================================
-    // CALCULAR ESCALA DO GRÁFICO
-    // ==========================================
+    // ESCALA DO GRÁFICO
 
     function calcularEscala(valores) {
 
-        const validos = valores.filter(
-
-            valor => Number.isFinite(valor)
-        );
+        const validos = valores.filter(Number.isFinite);
 
         if (validos.length === 0) {
-
-            return {
-
-                minimo: 0,
-
-                maximo: 1
-            };
+            return { minimo: 0, maximo: 1 };
         }
 
         const menor = Math.min(...validos);
-
         const maior = Math.max(...validos);
 
-        const amplitude = maior - menor;
-
         const margem = Math.max(
-            amplitude * 0.2,
+            (maior - menor) * 0.2,
             0.05
         );
 
-        const minimo = Math.max(
-            0,
-            Math.floor((menor - margem) * 100) / 100
-        );
-
-        const maximo =
-            Math.ceil((maior + margem) * 100) / 100;
-
         return {
 
-            minimo,
+            minimo: Math.max(
+                0,
+                Math.floor((menor - margem) * 100) / 100
+            ),
 
-            maximo
+            maximo:
+                Math.ceil((maior + margem) * 100) / 100
         };
     }
 
-
-    // ==========================================
-    // ATUALIZAR GRÁFICO DE CRESCIMENTO
-    // ==========================================
+    // ATUALIZAR GRÁFICO
 
     function atualizarGrafico(historico) {
 
         const registros = historico.filter(registro =>
-
             registro.espaco_utilizado !== null &&
-
             registro.espaco_utilizado !== undefined &&
-
-            Number.isFinite(
-                Number(registro.espaco_utilizado)
-            ) &&
-
-            Number.isFinite(
-                new Date(registro.data_hora).getTime()
-            )
+            Number.isFinite(Number(registro.espaco_utilizado)) &&
+            Number.isFinite(new Date(registro.data_hora).getTime())
         );
 
         const horarios = registros.map(registro =>
@@ -516,33 +399,22 @@ document.addEventListener("DOMContentLoaded", async function () {
             new Date(registro.data_hora).toLocaleTimeString(
                 "pt-BR",
                 {
-
                     hour: "2-digit",
-
                     minute: "2-digit",
-
                     second: "2-digit"
                 }
             )
         );
 
         const valores = registros.map(registro =>
-
             Number(registro.espaco_utilizado)
         );
 
         const escala = calcularEscala(valores);
 
-
-        // ==========================================
-        // CRIAR GRÁFICO
-        // ==========================================
-
         if (graficoOcupacao === null) {
 
-            const canvas = document.getElementById(
-                "occupancyChart"
-            );
+            const canvas = document.getElementById("occupancyChart");
 
             graficoOcupacao = new Chart(canvas, {
 
@@ -555,38 +427,27 @@ document.addEventListener("DOMContentLoaded", async function () {
                     datasets: [{
 
                         label: "Espaço utilizado (GB)",
-
                         data: valores,
-
                         borderColor: "#47799c",
-
-                        backgroundColor:
-                            "rgba(71, 121, 156, 0.12)",
-
+                        backgroundColor: "rgba(71, 121, 156, 0.12)",
                         borderWidth: 2,
-
                         pointRadius: 2,
-
                         pointHoverRadius: 5,
-
                         tension: 0.3,
-
                         fill: true
+
                     }]
                 },
 
                 options: {
 
                     responsive: true,
-
                     maintainAspectRatio: false,
-
                     animation: false,
 
                     plugins: {
 
                         legend: {
-
                             display: false
                         },
 
@@ -595,13 +456,9 @@ document.addEventListener("DOMContentLoaded", async function () {
                             callbacks: {
 
                                 label: function (contexto) {
-
                                     return "Espaço utilizado: " +
-
-                                        formatarNumero(
-                                            contexto.parsed.y,
-                                            4
-                                        ) + " GB";
+                                        formatarNumero(contexto.parsed.y, 4) +
+                                        " GB";
                                 }
                             }
                         }
@@ -610,9 +467,7 @@ document.addEventListener("DOMContentLoaded", async function () {
                     scales: {
 
                         x: {
-
                             ticks: {
-
                                 maxTicksLimit: 8
                             }
                         },
@@ -620,21 +475,16 @@ document.addEventListener("DOMContentLoaded", async function () {
                         y: {
 
                             beginAtZero: false,
-
                             min: escala.minimo,
-
                             max: escala.maximo,
 
                             ticks: {
 
                                 precision: 2,
-
                                 maxTicksLimit: 6,
 
                                 callback: function (valor) {
-
-                                    return formatarNumero(valor)
-                                        + " GB";
+                                    return formatarNumero(valor) + " GB";
                                 }
                             }
                         }
@@ -645,41 +495,29 @@ document.addEventListener("DOMContentLoaded", async function () {
         } else {
 
             graficoOcupacao.data.labels = horarios;
-
             graficoOcupacao.data.datasets[0].data = valores;
 
-            graficoOcupacao.options.scales.y.min =
-                escala.minimo;
-
-            graficoOcupacao.options.scales.y.max =
-                escala.maximo;
+            graficoOcupacao.options.scales.y.min = escala.minimo;
+            graficoOcupacao.options.scales.y.max = escala.maximo;
 
             graficoOcupacao.update("none");
         }
     }
 
-
-    // ==========================================
-    // BUSCAR DADOS REAIS NA API
-    // ==========================================
+    // CONSULTAR DADOS REAIS
 
     async function buscarDados() {
 
         try {
 
             const respostaKpis = await fetch(
-
                 `/disco/kpis/${idEmpresa}/${idMaquina}`,
-
                 { cache: "no-store" }
             );
 
             if (
-
                 respostaKpis.status === 404 ||
-
                 respostaKpis.status === 204
-
             ) {
 
                 mostrarIndisponivel(
@@ -690,18 +528,10 @@ document.addEventListener("DOMContentLoaded", async function () {
             }
 
             if (!respostaKpis.ok) {
-
-                throw new Error(
-                    "Erro ao consultar KPIs."
-                );
+                throw new Error("Erro ao consultar KPIs.");
             }
 
             const dados = await respostaKpis.json();
-
-
-            // ==========================================
-            // VALIDAR CAPTURA
-            // ==========================================
 
             if (!capturaAtualizada(dados.data_hora)) {
 
@@ -712,54 +542,32 @@ document.addEventListener("DOMContentLoaded", async function () {
                 return;
             }
 
-
-            // ==========================================
-            // ATUALIZAR KPIs
-            // ==========================================
-
             atualizarKpis(dados);
 
-
-            // ==========================================
-            // CONSULTAR HISTÓRICO
-            // ==========================================
+            capturaDisponivel = true;
+            atualizarBotaoRelatorio();
 
             const respostaHistorico = await fetch(
-
                 `/disco/historico/${idEmpresa}/${idMaquina}/${dados.id_componente}`,
-
                 { cache: "no-store" }
             );
 
             if (!respostaHistorico.ok) {
-
-                throw new Error(
-                    "Erro ao consultar histórico."
-                );
+                throw new Error("Erro ao consultar histórico.");
             }
 
-            const historico =
-                await respostaHistorico.json();
+            const historico = await respostaHistorico.json();
 
             if (!Array.isArray(historico)) {
-
-                throw new Error(
-                    "Histórico recebido em formato inválido."
-                );
+                throw new Error("Histórico recebido em formato inválido.");
             }
 
             atualizarGrafico(historico);
 
-
-            // ==========================================
-            // ATUALIZAR RODAPÉ DO GRÁFICO
-            // ==========================================
-
             if (rodapeGrafico) {
 
-                const ultimaCaptura = new Date(
-                    dados.data_hora
-                ).toLocaleString("pt-BR");
+                const ultimaCaptura =
+                    new Date(dados.data_hora).toLocaleString("pt-BR");
 
                 rodapeGrafico.textContent =
                     `Dados reais da máquina monitorada. Última captura: ${ultimaCaptura}.`;
@@ -767,10 +575,7 @@ document.addEventListener("DOMContentLoaded", async function () {
 
         } catch (erro) {
 
-            console.error(
-                "Erro na dashboard de ocupação:",
-                erro
-            );
+            console.error("Erro na dashboard de ocupação:", erro);
 
             mostrarIndisponivel(
                 "Não foi possível consultar os dados de armazenamento."
@@ -778,17 +583,9 @@ document.addEventListener("DOMContentLoaded", async function () {
 
         } finally {
 
-            setTimeout(
-                buscarDados,
-                INTERVALO
-            );
+            setTimeout(buscarDados, INTERVALO);
         }
     }
-
-
-    // ==========================================
-    // INICIAR MONITORAMENTO
-    // ==========================================
 
     buscarDados();
 
