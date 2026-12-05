@@ -506,6 +506,7 @@ function limparTela() {
     renderizarTelemetria(ultimaTelemetria);
 }
 
+
 document.addEventListener("DOMContentLoaded", function () {
     el("selectMaquina").addEventListener("change", function () {
         maquinaSelecionada = Number(this.value) || null;
@@ -514,14 +515,25 @@ document.addEventListener("DOMContentLoaded", function () {
 
     Array.prototype.forEach.call(document.querySelectorAll(".btn-janela"), function (btn) {
         btn.addEventListener("click", function () {
-            document.querySelectorAll(".btn-janela").forEach(function (b) { b.classList.remove("ativo"); });
+            document.querySelectorAll(".btn-janela").forEach(function (b) {
+                b.classList.remove("ativo");
+            });
+
             btn.classList.add("ativo");
             janelaSelecionada = btn.dataset.janela;
             carregarTelemetria();
         });
     });
 
-    el("btnGerarRelatorio").addEventListener("click", gerarRelatorio);
+    var btnGerar = el("btnGerarRelatorio");
+    if (btnGerar) {
+        btnGerar.addEventListener("click", gerarRelatorio);
+    }
+
+    var btnSlack = el("btnEnviarSlack");
+    if (btnSlack) {
+        btnSlack.addEventListener("click", enviarSlack);
+    }
 
     carregarMaquinas();
 });
