@@ -384,17 +384,23 @@ function montarResumoSlack() {
         "*AquaShield — Relatório Técnico de Diagnóstico e Gargalos (Analista)*",
         "*Máquina:* `" + host + "` | *Janela:* `" + janelaSelecionada + "` | *Analista:* " + analista,
         "*" + el("gargaloTag").textContent + ":* " + el("gargaloTitulo").textContent +
-            " (" + el("qtdColetasAcima").textContent + " leituras acima do limiar · sem média)",
+        " (" + el("qtdColetasAcima").textContent + " leituras acima do limiar · sem média)",
         "• *CPU:* " + resumoDiagnostico.cpu,
         "• *Memória RAM:* " + resumoDiagnostico.ram,
         "• *Disco:* " + resumoDiagnostico.disco + " (ocupação " + fmt(p.pico_disco_uso_pct, 1, "%") + ")"
     ].join("\n");
 }
 
-function gerarRelatorio() {
+// Monta o PDF do relatório com os dados que estão na tela. Retorna { doc, host, nomeArquivo } ou null.
+function montarPdf() {
     if (!window.jspdf) {
         toast("Biblioteca de PDF não carregada.", "erro");
-        return;
+        return null;
+    }
+
+    if (!maquinaSelecionada) {
+        toast("Selecione uma máquina para gerar o relatório.", "erro");
+        return null;
     }
 
     var doc = new window.jspdf.jsPDF();
@@ -455,24 +461,43 @@ function gerarRelatorio() {
         y += 4.5;
     });
 
-    doc.save("diagnostico_" + host + ".pdf");
+    return { doc: doc, host: host, nomeArquivo: "diagnostico_" + host + ".pdf" };
+}
 
-    var mensagemSlack = montarResumoSlack();
-    requisitar("/diagnostico/relatorio-slack", {
+function gerarRelatorio() {
+    var pdf = montarPdf();
+    if (!pdf) return;
+
+    pdf.doc.save(pdf.nomeArquivo);
+    toast("PDF baixado com sucesso.", "sucesso");
+}
+
+function enviarSlack() {
+    var botao = el("btnEnviarSlack");
+    var pdf = montarPdf();
+    if (!pdf) return;
+
+    botao.disabled = true;
+    botao.classList.add("enviando");
+
+    var url = "/diagnostico/relatorio-slack" +
+        "?mensagem=" + encodeURIComponent(montarResumoSlack()) +
+        "&arquivo=" + encodeURIComponent(pdf.nomeArquivo);
+
+    requisitar(url, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-            idMaquina: maquinaSelecionada,
-            hostname: host,
-            janela: janelaSelecionada,
-            mensagem: mensagemSlack
-        })
+        headers: { "Content-Type": "application/pdf" },
+        body: pdf.doc.output("blob")
     })
-        .then(function () {
-            toast("PDF baixado e relatório enviado ao Slack.", "sucesso");
+        .then(function (resposta) {
+            toast(resposta.mensagem || "Relatório enviado ao Slack.", "sucesso");
         })
-        .catch(function () {
-            toast("PDF baixado com sucesso.", "sucesso");
+        .catch(function (erro) {
+            toast(erro.message || "Não foi possível enviar para o Slack.", "erro");
+        })
+        .finally(function () {
+            botao.disabled = false;
+            botao.classList.remove("enviando");
         });
 }
 
