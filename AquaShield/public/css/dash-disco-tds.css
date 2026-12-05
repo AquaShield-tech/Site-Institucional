@@ -1,4 +1,3 @@
-
 /* CONFIGURAÇÕES GERAIS */
 
 :root {
@@ -39,7 +38,7 @@ body {
     display: none;
 }
 
-/* NAVBAR ORIGINAL AQUASHIELD */
+/* NAVBAR */
 
 .sidebar {
     width: 258px;
@@ -78,11 +77,7 @@ body {
     margin-bottom: 8px;
 }
 
-.sidebar ul li.ativo a {
-    background-color: #0d84b2;
-    color: white;
-}
-
+.sidebar ul li.ativo a,
 .sidebar ul li a:hover {
     background-color: #0d84b2;
     color: white;
@@ -172,7 +167,7 @@ body {
     margin-top: 4px;
 }
 
-/* CONTEÚDO DA DASHBOARD */
+/* CONTEÚDO */
 
 .area-monitoramento {
     flex: 1;
@@ -214,6 +209,66 @@ body {
     color: var(--muted);
     font-size: 11px;
     margin-top: 4px;
+}
+
+/* BOTÃO DE RELATÓRIO */
+
+.relatorio-acoes {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 5px;
+    max-width: 320px;
+    flex-shrink: 0;
+}
+
+.btn-relatorio {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 10px 15px;
+    border: 0;
+    border-radius: 8px;
+    background: #087e94;
+    color: #fff;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+.btn-relatorio:not(:disabled):hover {
+    background: #056477;
+}
+
+.btn-relatorio:focus-visible {
+    outline: 2px solid #1687a8;
+    outline-offset: 3px;
+}
+
+.btn-relatorio:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+}
+
+#mensagemRelatorio {
+    color: var(--muted);
+    font-size: 11px;
+    line-height: 1.4;
+    text-align: right;
+}
+
+#mensagemRelatorio:empty {
+    display: none;
+}
+
+#mensagemRelatorio[data-tipo="sucesso"] {
+    color: #23795b;
+}
+
+#mensagemRelatorio[data-tipo="erro"] {
+    color: #b3302c;
 }
 
 /* SELETOR DE MÁQUINAS */
@@ -290,7 +345,7 @@ body {
     display: none !important;
 }
 
-/* GRID DAS KPIs */
+/* KPIs */
 
 .kpi-grid {
     display: grid;
@@ -301,8 +356,6 @@ body {
 .occupancy-grid {
     grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
 }
-
-/* CARDS DAS KPIs */
 
 .kpi-card {
     min-width: 0;
@@ -385,21 +438,13 @@ body {
 }
 
 .kpi-status.neutral,
-.reference-tag {
-    background: #eef2f4;
-    color: #687984;
-}
-
+.reference-tag,
 .kpi-status.unavailable {
     background: #eef2f4;
     color: #687984;
 }
 
-/* ==========================================
-   CRITICIDADE DA PREVISÃO DE ESGOTAMENTO
-   ========================================== */
-
-/* NORMAL - ACIMA DE 30 DIAS */
+/* CRITICIDADE DA PREVISÃO */
 
 #forecastValue.normal {
     color: var(--green);
@@ -410,8 +455,6 @@ body {
     color: var(--green);
 }
 
-/* ATENÇÃO - ACIMA DE 15 ATÉ 30 DIAS */
-
 #forecastValue.warning {
     color: var(--yellow);
 }
@@ -420,8 +463,6 @@ body {
     background-color: #fff3df;
     color: #a86c0b;
 }
-
-/* ALERTA - ACIMA DE 7 ATÉ 15 DIAS */
 
 #forecastValue.alert {
     color: var(--orange);
@@ -432,8 +473,6 @@ body {
     color: #c25d16;
 }
 
-/* CRÍTICO - ATÉ 7 DIAS */
-
 #forecastValue.critical {
     color: var(--red);
 }
@@ -442,8 +481,6 @@ body {
     background-color: #fdeceb;
     color: #b3302c;
 }
-
-/* PREVISÃO INDISPONÍVEL */
 
 #forecastValue.unavailable,
 #forecastValue.neutral {
@@ -456,15 +493,12 @@ body {
     color: #687984;
 }
 
-/* TRANSIÇÃO SUAVE ENTRE AS CORES */
-
 #forecastValue,
 #forecastStatus {
-    transition: color 0.3s ease,
-                background-color 0.3s ease;
+    transition: color 0.3s ease, background-color 0.3s ease;
 }
 
-/* DISTRIBUIÇÃO DOS GRÁFICOS */
+/* GRÁFICOS */
 
 .chart-row {
     display: grid;
@@ -475,8 +509,6 @@ body {
     min-height: 300px;
     align-items: stretch;
 }
-
-/* CARD DO GRÁFICO PRINCIPAL */
 
 .chart-card {
     min-height: 300px;
@@ -511,8 +543,6 @@ body {
     margin-top: 4px;
 }
 
-/* LEGENDA DO GRÁFICO */
-
 .chart-legend {
     display: flex;
     align-items: center;
@@ -530,8 +560,6 @@ body {
     background: #16a99b;
 }
 
-/* DIMENSIONAMENTO DO GRÁFICO */
-
 .chart-wrap {
     position: relative;
     flex: 1;
@@ -548,8 +576,6 @@ body {
     height: 100% !important;
 }
 
-/* OBSERVAÇÕES DO GRÁFICO */
-
 .chart-footnote {
     padding-top: 8px;
     border-top: 1px solid #f0f3f5;
@@ -559,7 +585,7 @@ body {
     flex-shrink: 0;
 }
 
-/* CARD DE QUANTIDADE DE AVISOS */
+/* QUANTIDADE DE AVISOS */
 
 .warnings-card {
     min-height: 300px;
@@ -614,7 +640,7 @@ body {
     flex-shrink: 0;
 }
 
-/* RESPONSIVIDADE - TABLETS */
+/* RESPONSIVIDADE */
 
 @media (max-width: 1120px) {
 
@@ -648,8 +674,6 @@ body {
         height: 300px;
     }
 }
-
-/* RESPONSIVIDADE - CELULARES */
 
 @media (max-width: 768px) {
 
@@ -734,8 +758,23 @@ body {
     }
 
     .chart-heading,
-    .page-footer {
+    .page-footer,
+    .page-heading {
         flex-wrap: wrap;
+    }
+
+
+    .header .usuario {
+        display: none;
+    }
+
+    .relatorio-acoes {
+        align-items: flex-start;
+        max-width: 100%;
+    }
+
+    #mensagemRelatorio {
+        text-align: left;
     }
 
 }

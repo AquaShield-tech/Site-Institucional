@@ -72,12 +72,36 @@
                 <div class="page-heading">
 
                     <div>
-
                         <h1>Ocupação do armazenamento</h1>
 
                         <p class="page-description">
                             Acompanhe a utilização e a evolução do espaço em disco.
                         </p>
+                    </div>
+
+                    <!-- BOTÃO DE RELATÓRIO -->
+
+                    <div class="relatorio-acoes">
+
+                        <button
+                            type="button"
+                            id="btnGerarRelatorio"
+                            class="btn-relatorio"
+                            disabled>
+
+                            <i class="bi bi-file-earmark-pdf" aria-hidden="true"></i>
+
+                            <span id="textoBotaoRelatorio">
+                                Gerar relatório
+                            </span>
+
+                        </button>
+
+                        <span
+                            id="mensagemRelatorio"
+                            role="status"
+                            aria-live="polite">
+                        </span>
 
                     </div>
 
@@ -92,11 +116,9 @@
                     </label>
 
                     <select id="seletorMaquina" disabled>
-
                         <option value="">
                             Carregando máquinas...
                         </option>
-
                     </select>
 
                     <span id="mensagemMaquina" role="status"></span>
@@ -224,20 +246,16 @@
                             <div class="chart-heading">
 
                                 <div>
-
                                     <h2>Crescimento do armazenamento</h2>
 
                                     <p>
                                         Histórico do espaço utilizado ao longo do tempo
                                     </p>
-
                                 </div>
 
                                 <div class="chart-legend">
-
                                     <span class="legend-dot"></span>
                                     Espaço utilizado (GB)
-
                                 </div>
 
                             </div>
@@ -252,10 +270,8 @@
                             </div>
 
                             <div class="chart-footnote">
-
                                 Dados reais coletados pelo servidor monitorado.
                                 A previsão depende de histórico suficiente e crescimento consistente.
-
                             </div>
 
                         </article>
@@ -263,9 +279,7 @@
                         <article class="warnings-card">
 
                             <div class="warnings-heading">
-
                                 <h2>Quantidade de avisos</h2>
-
                             </div>
 
                             <div class="warnings-chart">
@@ -284,10 +298,8 @@
                 </section>
 
                 <footer class="page-footer">
-
                     <span>© 2026 AquaShield</span>
                     <span>Monitoramento de armazenamento</span>
-
                 </footer>
 
             </section>

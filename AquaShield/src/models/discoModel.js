@@ -1,7 +1,9 @@
 var database = require("../database/config");
 
 // VALIDAR IDs
+
 function validarId(valor) {
+
     var id = Number(valor);
 
     if (!Number.isSafeInteger(id) || id <= 0) {
@@ -11,7 +13,8 @@ function validarId(valor) {
     return id;
 }
 
-// BUSCAR KPIs DE OCUPAÇÃO
+// BUSCAR KPIs
+
 function buscarKpis(idEmpresa, idMaquina) {
 
     idEmpresa = validarId(idEmpresa);
@@ -19,6 +22,7 @@ function buscarKpis(idEmpresa, idMaquina) {
 
     var instrucaoSql = `
         SELECT
+            m.hostname AS hostname,
             ld.capacidade_total,
             ld.espaco_utilizado,
             ld.espaco_livre,
@@ -71,7 +75,8 @@ function buscarKpis(idEmpresa, idMaquina) {
     return database.executar(instrucaoSql);
 }
 
-// HISTÓRICO DE OCUPAÇÃO
+// BUSCAR HISTÓRICO
+
 function buscarHistorico(idEmpresa, idMaquina, idComponente) {
 
     idEmpresa = validarId(idEmpresa);
@@ -113,7 +118,8 @@ function buscarHistorico(idEmpresa, idMaquina, idComponente) {
     return database.executar(instrucaoSql);
 }
 
-// HISTÓRICO PARA PREVISÃO DE ESGOTAMENTO
+// HISTÓRICO PARA REGRESSÃO LINEAR
+
 function buscarHistoricoPrevisao(idEmpresa, idMaquina, idComponente) {
 
     idEmpresa = validarId(idEmpresa);
@@ -151,7 +157,9 @@ function buscarHistoricoPrevisao(idEmpresa, idMaquina, idComponente) {
           AND ld.fk_componente = ${idComponente}
           AND m.ativo = 1
           AND c.ativo = 1
-          AND ld.data_hora >= UTC_TIMESTAMP() - INTERVAL 7 DAY
+
+          AND ld.data_hora >=
+              UTC_TIMESTAMP() - INTERVAL 7 DAY
 
         GROUP BY DATE_FORMAT(
             ld.data_hora,
@@ -166,7 +174,8 @@ function buscarHistoricoPrevisao(idEmpresa, idMaquina, idComponente) {
     return database.executar(instrucaoSql);
 }
 
-// QUANTIDADE DE AVISOS DE OCUPAÇÃO
+// QUANTIDADE DE AVISOS
+
 function buscarAvisos(idEmpresa, idMaquina, idComponente) {
 
     idEmpresa = validarId(idEmpresa);
@@ -226,10 +235,13 @@ function buscarAvisos(idEmpresa, idMaquina, idComponente) {
               AND c.ativo = 1
 
               AND (
-                  ld.data_hora >= UTC_TIMESTAMP() - INTERVAL 24 HOUR
+                  ld.data_hora >=
+                      UTC_TIMESTAMP() - INTERVAL 24 HOUR
 
                   OR ld.id = (
+
                       SELECT anterior.id
+
                       FROM leitura_disco anterior
 
                       WHERE anterior.fk_maquina = ${idMaquina}
@@ -277,6 +289,7 @@ function buscarAvisos(idEmpresa, idMaquina, idComponente) {
 
             (
                 SELECT
+
                     CASE
                         WHEN COUNT(*) = 0 THEN 1
 
@@ -312,8 +325,10 @@ function buscarAvisos(idEmpresa, idMaquina, idComponente) {
 }
 
 module.exports = {
+
     buscarKpis,
     buscarHistorico,
     buscarHistoricoPrevisao,
     buscarAvisos
+
 };
