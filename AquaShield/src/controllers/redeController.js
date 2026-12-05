@@ -1,5 +1,6 @@
 var redeModel = require("../models/redeModel");
-var PDFDocument = require("pdfkit");
+var path = require("path");
+var { spawn } = require("child_process");
 
 function listarMaquinas(req, res) {
     var idEmpresa = req.params.idEmpresa;
@@ -378,206 +379,47 @@ function formatarBrPdf(valor, casas) {
     });
 }
 
-function montarPdfRelatorioRede(dados) {
+function executarScriptRelatorioPython(dadosRelatorio) {
     return new Promise(function (resolve, reject) {
-        try {
-            var doc = new PDFDocument({ size: "A4", margin: 40 });
-            var chunks = [];
+        var scriptPath = path.join(__dirname, "../python/relatorio_rede_slack.py");
+        var pythonBin = process.env.PYTHON_BIN || (process.platform === "win32" ? "python" : "python3");
 
-            doc.on("data", function (chunk) { chunks.push(chunk); });
-            doc.on("end", function () { resolve(Buffer.concat(chunks)); });
-            doc.on("error", function (err) { reject(err); });
+        var processo = spawn(pythonBin, [scriptPath], {
+            env: Object.assign({}, process.env, { PYTHONIOENCODING: "utf-8" })
+        });
 
-            var larguraUtil = doc.page.width - 80;
+        var stdout = "";
+        var stderr = "";
 
-            // 1. Cabeçalho institucional
-            doc.rect(0, 0, doc.page.width, 82).fill("#0f2537");
-            doc.fillColor("#ffffff").font("Helvetica-Bold").fontSize(18)
-                .text("AQUASHIELD • RELATÓRIO DE INFRAESTRUTURA DE REDE", 40, 24);
-            doc.fillColor("#94a3b8").font("Helvetica").fontSize(10)
-                .text("Telemetria SCADA / ETA  •  Janela analisada: Últimas " + dados.janela + "  •  Emitido em " + dados.dataEmissao, 40, 50);
+        processo.stdout.on("data", function (chunk) {
+            stdout += chunk.toString("utf-8");
+        });
 
-            // 2. Identificação da Estação
-            var y = 100;
-            doc.roundedRect(40, y, larguraUtil, 58, 6).fillAndStroke("#f8fafc", "#e2e8f0");
+        processo.stderr.on("data", function (chunk) {
+            stderr += chunk.toString("utf-8");
+        });
 
-            doc.fillColor("#64748b").font("Helvetica-Bold").fontSize(8)
-                .text("ESTAÇÃO / CCO", 54, y + 10)
-                .text("HOSTNAME (ID)", 230, y + 10)
-                .text("INTERFACE (MAC)", 370, y + 10);
+        processo.on("error", function (erro) {
+            reject(new Error("Não foi possível iniciar o Python (" + pythonBin + "): " + erro.message));
+        });
 
-            doc.fillColor("#0f2537").font("Helvetica-Bold").fontSize(10)
-                .text(dados.nomeCco + " (ETA #" + dados.idEta + ")", 54, y + 23, { width: 165 })
-                .text(dados.hostname + " (#" + dados.idMaquina + ")", 230, y + 23, { width: 130 })
-                .text(dados.macAddress, 370, y + 23, { width: 170 });
-
-            doc.fillColor("#475569").font("Helvetica").fontSize(8.5)
-                .text("Capacidade contratada: " + dados.capacidadeFmt + "   |   Velocidade física negociada (OSHI): " + dados.velocidadePlacaFmt, 54, y + 41);
-
-            // 3. Resumo Executivo (4 Cards KPI)
-            y += 74;
-            doc.fillColor("#0f2537").font("Helvetica-Bold").fontSize(11)
-                .text("1. Resumo Executivo e Saúde do Link", 40, y);
-            y += 18;
-
-            var kpis = [
-                { titulo: "INTEGRIDADE DO LINK", valor: dados.score + " / 100", sub: dados.statusIntegridade, cor: dados.score >= 85 ? "#10b981" : (dados.score >= 60 ? "#f59e0b" : "#dc2626") },
-                { titulo: "UTILIZAÇÃO ATUAL", valor: formatarBrPdf(dados.percentualUso, 1) + "%", sub: formatarBrPdf(dados.vazaoAtualMbps, 2) + " Mbps ativos", cor: "#0d84b2" },
-                { titulo: "LATÊNCIA P95", valor: formatarBrPdf(dados.latenciaP95, 1) + " ms", sub: "Pico: " + formatarBrPdf(dados.latenciaPico, 1) + " ms", cor: "#0f2537" },
-                { titulo: "PERDA DE PACOTES", valor: formatarBrPdf(dados.perdaAtual, 2) + "%", sub: dados.perdaAtual < 0.5 ? "Dentro da meta (<0,5%)" : "Acima da meta", cor: dados.perdaAtual < 0.5 ? "#10b981" : "#dc2626" }
-            ];
-
-            var larguraCard = (larguraUtil - 30) / 4;
-            for (var k = 0; k < kpis.length; k++) {
-                var xCard = 40 + k * (larguraCard + 10);
-                doc.roundedRect(xCard, y, larguraCard, 62, 6).fillAndStroke("#ffffff", "#cbd5e1");
-                doc.fillColor("#64748b").font("Helvetica-Bold").fontSize(7.5).text(kpis[k].titulo, xCard + 10, y + 10);
-                doc.fillColor(kpis[k].cor).font("Helvetica-Bold").fontSize(14).text(kpis[k].valor, xCard + 10, y + 24);
-                doc.fillColor("#475569").font("Helvetica").fontSize(8).text(kpis[k].sub, xCard + 10, y + 44);
-            }
-
-            // 4. Tabela Consolidada dos Parâmetros Capturados
-            y += 80;
-            doc.fillColor("#0f2537").font("Helvetica-Bold").fontSize(11)
-                .text("2. Parâmetros de Rede Capturados (" + dados.janela + ")", 40, y);
-            y += 18;
-
-            doc.rect(40, y, larguraUtil, 22).fill("#0f2537");
-            doc.fillColor("#ffffff").font("Helvetica-Bold").fontSize(8.5)
-                .text("Parâmetro Monitorado", 50, y + 7)
-                .text("Amostras", 245, y + 7, { width: 55, align: "right" })
-                .text("Mínimo", 315, y + 7, { width: 65, align: "right" })
-                .text("Média", 390, y + 7, { width: 65, align: "right" })
-                .text("Pico (Máx.)", 465, y + 7, { width: 75, align: "right" });
-
-            y += 22;
-            for (var i = 0; i < dados.tabelaParametros.length; i++) {
-                var item = dados.tabelaParametros[i];
-                var fundoLinha = i % 2 === 0 ? "#ffffff" : "#f8fafc";
-                doc.rect(40, y, larguraUtil, 21).fillAndStroke(fundoLinha, "#e2e8f0");
-
-                doc.fillColor("#0f2537").font("Helvetica-Bold").fontSize(8.5)
-                    .text(item.nome, 50, y + 6, { width: 190 });
-                doc.fillColor("#475569").font("Helvetica").fontSize(8.5)
-                    .text(String(item.amostras), 245, y + 6, { width: 55, align: "right" })
-                    .text(item.minimo, 315, y + 6, { width: 65, align: "right" })
-                    .text(item.media, 390, y + 6, { width: 65, align: "right" });
-                doc.fillColor("#0f2537").font("Helvetica-Bold").fontSize(8.5)
-                    .text(item.maximo, 465, y + 6, { width: 75, align: "right" });
-
-                y += 21;
-            }
-
-            // 5. Análise Preditiva e Correlação
-            y += 16;
-            doc.fillColor("#0f2537").font("Helvetica-Bold").fontSize(11)
-                .text("3. Análise Preditiva e Correlação Carga × Latência", 40, y);
-            y += 18;
-
-            doc.roundedRect(40, y, larguraUtil, 46, 6).fillAndStroke("#f8fafc", "#e2e8f0");
-            doc.fillColor("#0f2537").font("Helvetica-Bold").fontSize(9)
-                .text("Previsão de saturação: " + dados.saturacaoTexto, 54, y + 10)
-                .text("Sensibilidade da latência: " + dados.sensibilidadeTexto, 54, y + 26);
-
-            // 6. Eventos Recentes e Diagnóstico
-            y += 62;
-            doc.fillColor("#0f2537").font("Helvetica-Bold").fontSize(11)
-                .text("4. Ocorrências Recentes e Diagnóstico Operacional", 40, y);
-            y += 18;
-
-            if (dados.alertas.length === 0) {
-                doc.roundedRect(40, y, larguraUtil, 26, 5).fillAndStroke("#ecfdf5", "#a7f3d0");
-                doc.fillColor("#065f46").font("Helvetica").fontSize(9)
-                    .text("Nenhuma violação de limite registrada na tabela leitura_alerta durante o período.", 52, y + 8);
-                y += 34;
-            } else {
-                for (var a = 0; a < dados.alertas.length; a++) {
-                    var ev = dados.alertas[a];
-                    var corFundo = ev.nivel === "critico" ? "#fef2f2" : "#fffbeb";
-                    var corTexto = ev.nivel === "critico" ? "#991b1b" : "#92400e";
-                    doc.roundedRect(40, y, larguraUtil, 24, 5).fillAndStroke(corFundo, "#e2e8f0");
-                    doc.fillColor(corTexto).font("Helvetica-Bold").fontSize(8.5)
-                        .text("[" + ev.nivel.toUpperCase() + "] " + ev.descricao + "  •  " + ev.tempo, 52, y + 7);
-                    y += 28;
+        processo.on("close", function (codigo) {
+            var ultimaLinha = stdout.trim().split("\n").pop() || "";
+            try {
+                var respostaPy = JSON.parse(ultimaLinha);
+                if (codigo === 0 && respostaPy.ok) {
+                    resolve(respostaPy);
+                } else {
+                    reject(new Error(respostaPy.erro || stderr || "Falha na execução do script Python."));
                 }
+            } catch (e) {
+                reject(new Error(stderr || stdout || "Resposta inválida do script Python."));
             }
+        });
 
-            y += 6;
-            doc.fillColor("#334155").font("Helvetica-Bold").fontSize(9).text("Recomendação técnica:", 40, y);
-            doc.fillColor("#475569").font("Helvetica").fontSize(9)
-                .text(dados.recomendacao, 40, y + 13, { width: larguraUtil });
-
-            // Rodapé
-            doc.fillColor("#94a3b8").font("Helvetica").fontSize(8)
-                .text("AquaShield Monitoring • Documento gerado automaticamente a partir da telemetria de rede.", 40, doc.page.height - 45, {
-                    align: "center",
-                    width: larguraUtil
-                });
-
-            doc.end();
-        } catch (erro) {
-            reject(erro);
-        }
+        processo.stdin.write(JSON.stringify(dadosRelatorio));
+        processo.stdin.end();
     });
-}
-
-async function enviarArquivoParaSlack(pdfBuffer, nomeArquivo, comentarioInicial) {
-    var token = process.env.SLACK_BOT_TOKEN;
-    var channelId = process.env.SLACK_CHANNEL_ID;
-
-    if (!token || !channelId) {
-        throw new Error("Variáveis SLACK_BOT_TOKEN ou SLACK_CHANNEL_ID não configuradas no ambiente.");
-    }
-
-    // Passo 1: Solicita URL externa de upload ao Slack
-    var params = new URLSearchParams({
-        filename: nomeArquivo,
-        length: String(pdfBuffer.length)
-    });
-
-    var respUrl = await fetch("https://slack.com/api/files.getUploadURLExternal?" + params.toString(), {
-        method: "GET",
-        headers: { "Authorization": "Bearer " + token }
-    });
-    var dadosUrl = await respUrl.json();
-
-    if (!dadosUrl.ok) {
-        throw new Error("Falha em files.getUploadURLExternal: " + (dadosUrl.error || "erro desconhecido"));
-    }
-
-    // Passo 2: Envia os bytes do PDF para a URL temporária retornada
-    var form = new FormData();
-    form.append("file", new Blob([pdfBuffer], { type: "application/pdf" }), nomeArquivo);
-
-    var respUpload = await fetch(dadosUrl.upload_url, {
-        method: "POST",
-        body: form
-    });
-
-    if (!respUpload.ok) {
-        throw new Error("Falha no upload binário do PDF: HTTP " + respUpload.status);
-    }
-
-    // Passo 3: Conclui o upload e publica o arquivo no canal escolhido
-    var respComplete = await fetch("https://slack.com/api/files.completeUploadExternal", {
-        method: "POST",
-        headers: {
-            "Authorization": "Bearer " + token,
-            "Content-Type": "application/json"
-        },
-        body: JSON.stringify({
-            files: [{ id: dadosUrl.file_id, title: nomeArquivo }],
-            channel_id: channelId,
-            initial_comment: comentarioInicial
-        })
-    });
-    var dadosComplete = await respComplete.json();
-
-    if (!dadosComplete.ok) {
-        throw new Error("Falha em files.completeUploadExternal: " + (dadosComplete.error || "erro desconhecido"));
-    }
-
-    return dadosComplete;
 }
 
 function gerarEnviarRelatorioSlack(req, res) {
@@ -612,7 +454,6 @@ function gerarEnviarRelatorioSlack(req, res) {
             var amostrasDisp = resultados[6];
             var alertasRows = resultados[7];
 
-            // Mapeia leituras atuais
             var mapaAtual = {};
             var menorAtrasoSeg = null;
             for (var i = 0; i < ultimas.length; i++) {
@@ -650,7 +491,6 @@ function gerarEnviarRelatorioSlack(req, res) {
             if (percentualUso > 80) score -= Math.min(15, Math.round((percentualUso - 80) * 0.75));
             score = Math.max(0, Math.min(100, score));
 
-            // Estatísticas da janela por parâmetro
             var statsMap = {};
             for (var s = 0; s < statsRows.length; s++) {
                 statsMap[statsRows[s].unidade_medida] = statsRows[s];
@@ -676,7 +516,6 @@ function gerarEnviarRelatorioSlack(req, res) {
                 };
             });
 
-            // Regressão de saturação
             var seriePicos = picosDiarios.map(function (p) { return Number(p.pico_mbps); });
             var regSat = calcularRegressaoSimples(seriePicos);
             var saturacaoTexto = "Estável (sem tendência de alta relevante)";
@@ -686,14 +525,12 @@ function gerarEnviarRelatorioSlack(req, res) {
                 saturacaoTexto = "Aproximadamente " + dias + " dias (+" + formatarBrPdf(regSat.m, 2) + " Mbps/dia, R² " + formatarBrPdf(regSat.r2 * 100, 1) + "%)";
             }
 
-            // Sensibilidade Carga x Latência
             var pontosVazao = amostrasDisp.map(function (r) {
                 return { x: Number(r.vazao_mbps) || 0, y: Number(r.latencia_ms) || 0 };
             });
             var incl = calcularInclinacaoXY(pontosVazao) * 100;
             var sensibilidadeTexto = (incl >= 0 ? "+" : "") + formatarBrPdf(incl, 2) + " ms a cada 100 Mbps de carga";
 
-            // Alertas formatados
             var alertas = alertasRows.map(function (a) {
                 return {
                     nivel: a.nivel,
@@ -712,7 +549,7 @@ function gerarEnviarRelatorioSlack(req, res) {
             var hostname = infoMaq.hostname || ("Maquina-" + idMaquina);
             var agoraFmt = new Date().toLocaleString("pt-BR");
 
-            var pdfBuffer = await montarPdfRelatorioRede({
+            var resultadoPython = await executarScriptRelatorioPython({
                 idMaquina: idMaquina,
                 hostname: hostname,
                 macAddress: infoMaq.mac_address || "N/A",
@@ -736,24 +573,19 @@ function gerarEnviarRelatorioSlack(req, res) {
                 recomendacao: recomendacao
             });
 
-            var nomeArquivo = "Relatorio_Rede_" + hostname.replace(/[^a-zA-Z0-9_-]/g, "_") + "_" + janela + ".pdf";
-            var comentario = ":bar_chart: *Relatório de Telemetria de Rede — " + hostname + "* (" + (infoMaq.nome_cco || "CCO") + ")\n" +
-                "• *Janela:* Últimas " + janela + "   |   *Integridade:* " + score + "/100   |   *Uso atual:* " + formatarBrPdf(percentualUso, 1) + "% (" + formatarBrPdf(vazaoAtualMbps, 2) + " Mbps)";
-
-            await enviarArquivoParaSlack(pdfBuffer, nomeArquivo, comentario);
-
             res.status(200).json({
                 mensagem: "Relatório PDF enviado ao Slack com sucesso!",
-                arquivo: nomeArquivo
+                arquivo: resultadoPython.arquivo
             });
         })
         .catch(function (erro) {
-            console.error("Erro ao gerar/enviar relatório PDF para o Slack:", erro);
+            console.error("Erro ao gerar/enviar relatório PDF via Python:", erro);
             res.status(500).json({
                 erro: erro.message || "Falha ao gerar ou enviar o relatório PDF."
             });
         });
 }
+
 module.exports = {
     listarMaquinas,
     obterResumoRede,
