@@ -301,6 +301,12 @@ body {
     background-color: #f4fafc;
 }
 
+.btn-pdf.enviando,
+.btn-pdf:disabled {
+    opacity: 0.6;
+    cursor: wait;
+}
+
 /* BANNER DE GARGALO PREDOMINANTE */
 .banner-gargalo {
     border-radius: 10px;

@@ -4,7 +4,6 @@ var path = require("path");
 var crypto = require("crypto");
 var execFile = require("child_process").execFile;
 
-// Script Python que faz o upload do PDF no Slack (veja src/python/README.md)
 var SCRIPT_SLACK = process.env.SLACK_SCRIPT_PATH ||
     path.join(__dirname, "..", "python", "enviar_resumo_slack.py");
 
@@ -23,19 +22,23 @@ function nomeDoArquivo() {
         doisDigitos(d.getDate()) + "_" + doisDigitos(d.getHours()) + doisDigitos(d.getMinutes()) + ".pdf";
 }
 
-// A última linha JSON impressa pelo script Python é o resultado do envio
+function nomeRecebido(nome) {
+    var limpo = String(nome || "").replace(/[^a-zA-Z0-9._-]/g, "_").slice(0, 100);
+    if (!limpo) return nomeDoArquivo();
+    return /\.pdf$/i.test(limpo) ? limpo : limpo + ".pdf";
+}
+
 function lerResultado(saida) {
     var linhas = String(saida || "").trim().split(/\r?\n/);
 
     for (var i = linhas.length - 1; i >= 0; i--) {
         try {
             return JSON.parse(linhas[i]);
-        } catch (e) { /* tenta a linha anterior */ }
+        } catch (e) {  }
     }
     return null;
 }
 
-// POST /gestor/slack  (corpo: o PDF; query: ?mensagem=texto que acompanha o arquivo)
 function enviarResumo(req, res) {
     var pdf = req.body;
 
@@ -56,7 +59,7 @@ function enviarResumo(req, res) {
             return res.status(500).json({ ok: false, erro: "Não foi possível preparar o arquivo para envio." });
         }
 
-        var argumentos = [SCRIPT_SLACK, arquivoTemporario, "--nome", nomeDoArquivo(), "--mensagem", mensagem];
+        var argumentos = [SCRIPT_SLACK, arquivoTemporario, "--nome", nomeRecebido(req.query.arquivo), "--mensagem", mensagem];
 
         execFile(comandoPython(), argumentos, { timeout: 60000, maxBuffer: 1024 * 1024, windowsHide: true },
             function (erro, stdout, stderr) {
