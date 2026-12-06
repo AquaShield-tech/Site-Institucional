@@ -29,7 +29,6 @@ function listarMaquinas(idEmpresa) {
 function buscarTelemetriaExata(idMaquina, janela) {
     const minutos = converterJanelaParaMinutos(janela);
 
-    // Leituras pontuais exatas (sem média) apenas de CPU, RAM e Disco
     const sqlLeituras = `
         SELECT
             id,
@@ -49,7 +48,6 @@ function buscarTelemetriaExata(idMaquina, janela) {
         ORDER BY data_hora ASC, id ASC
     `;
 
-    // Picos reais (MAX) no período, sem usar média
     const sqlPicos = `
         SELECT
             COUNT(*) AS total_leituras,
