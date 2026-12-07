@@ -391,113 +391,358 @@ function montarResumoSlack() {
     ].join("\n");
 }
 
+function obterEstadoRelatorio(valor, limiar) {
+    var n = num(valor);
+    if (n === null) return { nome: "Sem dados", cor: [120, 132, 145] };
+    if (n >= limiar) return { nome: "Crítico", cor: [190, 55, 55] };
+    if (n >= limiar * 0.8) return { nome: "Atenção", cor: [194, 126, 28] };
+    return { nome: "Normal", cor: [35, 132, 98] };
+}
+
+function capturarDashboardParaPdf() {
+    if (typeof html2canvas !== "function") {
+        return Promise.reject(new Error("A biblioteca de captura da dashboard não foi carregada."));
+    }
+
+    var area = document.querySelector(".area-diagnostico");
+    if (!area) return Promise.reject(new Error("Não foi possível localizar a dashboard para captura."));
+
+    return (document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve())
+        .then(function () {
+            return html2canvas(area, {
+                scale: 1.5,
+                useCORS: true,
+                backgroundColor: "#f4f7fb",
+                logging: false,
+                scrollX: 0,
+                scrollY: 0,
+                onclone: function (documento) {
+                    var botoes = documento.querySelectorAll("#btnGerarRelatorio, #btnEnviarSlack");
+                    botoes.forEach(function (botao) { botao.style.display = "none"; });
+                }
+            });
+        })
+        .then(function (canvas) { return canvas.toDataURL("image/png", 1); });
+}
+
+function desenharCabecalhoPdf(doc, titulo, subtitulo, pagina) {
+    var largura = doc.internal.pageSize.getWidth();
+    doc.setFillColor(13, 48, 71);
+    doc.rect(0, 0, largura, 31, "F");
+    doc.setFillColor(24, 151, 157);
+    doc.rect(14, 9, 2, 13, "F");
+    doc.setTextColor(255, 255, 255);
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(17);
+    doc.text("AquaShield", 21, 15);
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(8.5);
+    doc.text("RELATÓRIO TÉCNICO DE DIAGNÓSTICO", 21, 21);
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(10);
+    doc.text(titulo, largura - 14, 13, { align: "right" });
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(8);
+    doc.text(subtitulo, largura - 14, 19, { align: "right" });
+
+    doc.setTextColor(120, 132, 145);
+    doc.setFontSize(7.5);
+    doc.text("Documento gerado automaticamente pela dashboard AquaShield", 14, 289);
+    doc.text("Página " + pagina + " de 2", largura - 14, 289, { align: "right" });
+}
+
+function desenharCartaoKpi(doc, x, y, largura, titulo, valor, limiar, estado) {
+    doc.setFillColor(248, 250, 252);
+    doc.setDrawColor(224, 231, 238);
+    doc.roundedRect(x, y, largura, 27, 2, 2, "FD");
+    doc.setTextColor(93, 108, 122);
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(8);
+    doc.text(titulo, x + 4, y + 6);
+    doc.setTextColor(25, 45, 62);
+    doc.setFontSize(16);
+    doc.text(valor, x + 4, y + 16);
+    doc.setTextColor(100, 113, 126);
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(7);
+    doc.text("Limite: " + limiar + "%", x + 4, y + 22);
+    doc.setFillColor(estado.cor[0], estado.cor[1], estado.cor[2]);
+    doc.roundedRect(x + largura - 22, y + 3, 18, 5, 1.5, 1.5, "F");
+    doc.setTextColor(255, 255, 255);
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(6);
+    doc.text(estado.nome.toUpperCase(), x + largura - 13, y + 6.5, { align: "center" });
+}
+
+function adicionarTextoQuebradoPdf(doc, texto, x, y, largura, tamanho, cor) {
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(tamanho || 8.5);
+    doc.setTextColor.apply(doc, cor || [55, 69, 82]);
+    var linhas = doc.splitTextToSize(String(texto || "—"), largura);
+    doc.text(linhas, x, y);
+    return y + linhas.length * ((tamanho || 8.5) * 0.42) + 2;
+}
+
 function montarPdf() {
     if (!window.jspdf) {
         toast("Biblioteca de PDF não carregada.", "erro");
-        return null;
+        return Promise.resolve(null);
     }
-
     if (!maquinaSelecionada) {
         toast("Selecione uma máquina para gerar o relatório.", "erro");
-        return null;
+        return Promise.resolve(null);
+    }
+    if (!ultimaTelemetria || !ultimaTelemetria.leituras || !ultimaTelemetria.leituras.length) {
+        toast("Não há leituras disponíveis para gerar o relatório.", "erro");
+        return Promise.resolve(null);
     }
 
-    var doc = new window.jspdf.jsPDF();
     var p = ultimaTelemetria.picos || {};
-    var host = el("selectMaquina").selectedOptions[0] ? el("selectMaquina").selectedOptions[0].textContent : "-";
-    var analista = el("b_usuario") ? el("b_usuario").textContent : "Analista";
-    var y = 16;
+    var leituras = ultimaTelemetria.leituras || [];
+    var opcaoMaquina = el("selectMaquina").selectedOptions[0];
+    var host = opcaoMaquina ? opcaoMaquina.textContent.trim() : "Máquina não identificada";
+    var analista = el("b_usuario") ? el("b_usuario").textContent.trim() : "Analista";
+    var dataEmissao = new Date();
+    var nomeArquivo = "AquaShield_Diagnostico_" + host.replace(/[^a-z0-9_-]/gi, "_") + ".pdf";
+    var total = num(p.total_leituras) || leituras.length;
+    var acimaAlgum = el("qtdColetasAcima").textContent || "0 de 0";
 
-    doc.setFontSize(15);
-    doc.text("AquaShield - Relatório Técnico de Diagnóstico e Gargalos", 14, y); y += 7;
-    doc.setFontSize(9.5);
-    doc.text("Máquina: " + host + "   |   Janela: " + janelaSelecionada + "   |   Analista: " + analista, 14, y); y += 5;
-    doc.text("Emitido em: " + new Date().toLocaleString("pt-BR") + "   |   Critério: Leituras exatas e picos", 14, y); y += 8;
+    return capturarDashboardParaPdf().then(function (imagemDashboard) {
+        var doc = new window.jspdf.jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
+        var largura = doc.internal.pageSize.getWidth();
+        var margem = 14;
+        var larguraUtil = largura - margem * 2;
+        var cpuEstado = obterEstadoRelatorio(p.pico_cpu_pct, LIMIARES.cpu);
+        var ramEstado = obterEstadoRelatorio(p.pico_ram_pct, LIMIARES.ram);
+        var discoEstado = obterEstadoRelatorio(p.pico_disco_atividade_pct, LIMIARES.disco);
 
-    doc.setFontSize(11);
-    doc.text("1. Diagnóstico Geral: " + el("gargaloTitulo").textContent, 14, y); y += 5;
-    doc.setFontSize(9.5);
-    var descLinhas = doc.splitTextToSize(el("gargaloDesc").textContent, 180);
-    doc.text(descLinhas, 14, y); y += 5 * descLinhas.length + 3;
+        // PÁGINA 1 — RESUMO EXECUTIVO E CAPTURA REAL DA DASHBOARD
+        desenharCabecalhoPdf(doc, "Visão executiva", host, 1);
+        var y = 41;
 
-    doc.setFontSize(11);
-    doc.text("2. Identificação e Correlação por Componente", 14, y); y += 6;
-    doc.setFontSize(9.5);
-    [
-        "CPU: " + resumoDiagnostico.cpu,
-        "Memória RAM: " + resumoDiagnostico.ram,
-        "Disco: " + resumoDiagnostico.disco
-    ].forEach(function (linha) {
-        var quebrado = doc.splitTextToSize(linha, 180);
-        doc.text(quebrado, 14, y);
-        y += 5 * quebrado.length + 1;
+        doc.setTextColor(89, 105, 120);
+        doc.setFont("helvetica", "bold");
+        doc.setFontSize(8);
+        doc.text("IDENTIFICAÇÃO DA ANÁLISE", margem, y);
+        y += 5;
+        doc.setDrawColor(225, 232, 238);
+        doc.line(margem, y, largura - margem, y);
+        y += 6;
+
+        var metadados = [
+            ["Máquina", host],
+            ["Analista", analista],
+            ["Período analisado", janelaSelecionada],
+            ["Emissão", dataEmissao.toLocaleString("pt-BR")],
+            ["Leituras consideradas", String(total)]
+        ];
+        var colunasMeta = [margem, margem + 66, margem + 132];
+        metadados.forEach(function (item, i) {
+            var coluna = i % 3;
+            var linha = Math.floor(i / 3);
+            var x = colunasMeta[coluna];
+            var yy = y + linha * 13;
+            doc.setFont("helvetica", "normal");
+            doc.setFontSize(7);
+            doc.setTextColor(125, 137, 148);
+            doc.text(item[0].toUpperCase(), x, yy);
+            doc.setFont("helvetica", "bold");
+            doc.setFontSize(8.5);
+            doc.setTextColor(35, 52, 68);
+            doc.text(doc.splitTextToSize(item[1], 60)[0], x, yy + 4.5);
+        });
+        y += 30;
+
+        var tituloGargalo = el("gargaloTitulo").textContent || "Diagnóstico indisponível";
+        var descGargalo = el("gargaloDesc").textContent || "Não foi possível obter o resumo do diagnóstico.";
+        var gargaloAtivo = el("gargaloTag").textContent !== "OPERAÇÃO NORMAL" && el("gargaloTag").textContent !== "SEM DADOS";
+        doc.setFillColor(gargaloAtivo ? 255 : 235, gargaloAtivo ? 247 : 247, gargaloAtivo ? 235 : 250);
+        doc.setDrawColor(gargaloAtivo ? 231 : 211, gargaloAtivo ? 207 : 226, gargaloAtivo ? 176 : 235);
+        doc.roundedRect(margem, y, larguraUtil, 29, 2, 2, "FD");
+        doc.setFont("helvetica", "bold");
+        doc.setFontSize(7.5);
+        doc.setTextColor(105, 117, 128);
+        doc.text("RESULTADO DO DIAGNÓSTICO", margem + 5, y + 6);
+        doc.setFontSize(13);
+        doc.setTextColor(30, 48, 65);
+        doc.text(tituloGargalo, margem + 5, y + 14);
+        adicionarTextoQuebradoPdf(doc, descGargalo + " Coletas com algum componente acima do limite: " + acimaAlgum + ".", margem + 5, y + 21, larguraUtil - 10, 7.5, [70, 83, 96]);
+        y += 36;
+
+        doc.setFont("helvetica", "bold");
+        doc.setFontSize(8);
+        doc.setTextColor(40, 57, 72);
+        doc.text("INDICADORES DE PICO", margem, y);
+        y += 4;
+        var gap = 4;
+        var cardW = (larguraUtil - gap * 2) / 3;
+        desenharCartaoKpi(doc, margem, y, cardW, "CPU", fmt(p.pico_cpu_pct, 1, "%"), LIMIARES.cpu, cpuEstado);
+        desenharCartaoKpi(doc, margem + cardW + gap, y, cardW, "MEMÓRIA RAM", fmt(p.pico_ram_pct, 1, "%"), LIMIARES.ram, ramEstado);
+        desenharCartaoKpi(doc, margem + (cardW + gap) * 2, y, cardW, "ATIVIDADE DO DISCO", fmt(p.pico_disco_atividade_pct, 1, "%"), LIMIARES.disco, discoEstado);
+        y += 34;
+
+        doc.setFont("helvetica", "bold");
+        doc.setFontSize(8);
+        doc.setTextColor(40, 57, 72);
+        doc.text("CAPTURA DA DASHBOARD NO MOMENTO DA EMISSÃO", margem, y);
+        y += 4;
+        var imagemProps = doc.getImageProperties(imagemDashboard);
+        var imgW = larguraUtil;
+        var imgH = imgW * imagemProps.height / imagemProps.width;
+        var maxH = 91;
+        if (imgH > maxH) {
+            imgH = maxH;
+            imgW = imgH * imagemProps.width / imagemProps.height;
+        }
+        doc.setFillColor(245, 248, 251);
+        doc.roundedRect(margem, y, larguraUtil, maxH + 2, 1.5, 1.5, "F");
+        doc.addImage(imagemDashboard, "PNG", margem + (larguraUtil - imgW) / 2, y + 1, imgW, imgH, undefined, "FAST");
+
+        // PÁGINA 2 — DETALHAMENTO TÉCNICO DOS COMPONENTES
+        doc.addPage();
+        desenharCabecalhoPdf(doc, "Análise técnica", host, 2);
+        y = 42;
+        doc.setFont("helvetica", "bold");
+        doc.setFontSize(10);
+        doc.setTextColor(30, 48, 65);
+        doc.text("Detalhamento por componente", margem, y);
+        y += 7;
+
+        var componentes = [
+            {
+                nome: "CPU", estado: cpuEstado, pico: fmt(p.pico_cpu_pct, 1, "%"), limiar: LIMIARES.cpu + "%",
+                hora: el("diagCpuHora").textContent, texto: el("diagCpuTexto").textContent,
+                extra: "I/O Wait máximo: " + fmt(p.pico_cpu_iowait_pct, 1, "%")
+            },
+            {
+                nome: "Memória RAM", estado: ramEstado, pico: fmt(p.pico_ram_pct, 1, "%"), limiar: LIMIARES.ram + "%",
+                hora: el("diagRamHora").textContent, texto: el("diagRamTexto").textContent,
+                extra: "SWAP máximo: " + fmt(p.pico_swap_pct, 1, "%")
+            },
+            {
+                nome: "Disco", estado: discoEstado, pico: fmt(p.pico_disco_atividade_pct, 1, "%"), limiar: LIMIARES.disco + "%",
+                hora: el("diagDiscoHora").textContent, texto: el("diagDiscoTexto").textContent,
+                extra: "Ocupação: " + fmt(p.pico_disco_uso_pct, 1, "%") + " · Latência máxima: " + fmt(p.pico_disco_latencia_ms, 1, " ms")
+            }
+        ];
+
+        componentes.forEach(function (c) {
+            doc.setFillColor(248, 250, 252);
+            doc.setDrawColor(224, 231, 238);
+            doc.roundedRect(margem, y, larguraUtil, 35, 2, 2, "FD");
+            doc.setFillColor(c.estado.cor[0], c.estado.cor[1], c.estado.cor[2]);
+            doc.roundedRect(margem + 4, y + 5, 2, 24, 1, 1, "F");
+            doc.setFont("helvetica", "bold");
+            doc.setFontSize(10);
+            doc.setTextColor(30, 48, 65);
+            doc.text(c.nome, margem + 10, y + 9);
+            doc.setFont("helvetica", "bold");
+            doc.setFontSize(8);
+            doc.setTextColor(c.estado.cor[0], c.estado.cor[1], c.estado.cor[2]);
+            doc.text(c.estado.nome.toUpperCase(), largura - margem - 5, y + 9, { align: "right" });
+            doc.setFont("helvetica", "normal");
+            doc.setFontSize(7.5);
+            doc.setTextColor(82, 96, 109);
+            doc.text("Pico: " + c.pico + "  |  Limite: " + c.limiar + "  |  " + c.hora, margem + 10, y + 15);
+            var proxY = adicionarTextoQuebradoPdf(doc, c.texto, margem + 10, y + 21, larguraUtil - 20, 7.2, [60, 73, 86]);
+            doc.setFont("helvetica", "bold");
+            doc.setFontSize(7.2);
+            doc.setTextColor(83, 105, 122);
+            doc.text(c.extra, margem + 10, Math.min(y + 31, proxY + 1));
+            y += 40;
+        });
+
+        doc.setFont("helvetica", "bold");
+        doc.setFontSize(9);
+        doc.setTextColor(30, 48, 65);
+        doc.text("Amostra das leituras mais recentes", margem, y + 1);
+        y += 7;
+        var colX = [margem + 2, margem + 38, margem + 78, margem + 118, margem + 153];
+        doc.setFillColor(13, 48, 71);
+        doc.roundedRect(margem, y, larguraUtil, 8, 1, 1, "F");
+        doc.setFont("helvetica", "bold");
+        doc.setFontSize(6.8);
+        doc.setTextColor(255, 255, 255);
+        ["HORÁRIO", "CPU", "RAM", "DISCO ATIV.", "SWAP"].forEach(function (t, i) { doc.text(t, colX[i], y + 5.2); });
+        y += 11;
+
+        var amostra = leituras.slice(-8);
+        doc.setFont("helvetica", "normal");
+        doc.setFontSize(7.2);
+        amostra.forEach(function (l, i) {
+            if (i % 2 === 0) {
+                doc.setFillColor(246, 248, 250);
+                doc.rect(margem, y - 4, larguraUtil, 7, "F");
+            }
+            doc.setTextColor(58, 72, 85);
+            var valores = [
+                formatarHora(l.data_hora),
+                fmt(l.cpu_uso_pct, 1, "%"),
+                fmt(l.ram_uso_pct, 1, "%"),
+                fmt(l.disco_atividade_pct, 1, "%"),
+                fmt(l.swap_uso_pct, 1, "%")
+            ];
+            valores.forEach(function (v, j) { doc.text(String(v), colX[j], y); });
+            y += 7;
+        });
+
+        y += 4;
+        doc.setFont("helvetica", "italic");
+        doc.setFontSize(7);
+        doc.setTextColor(112, 124, 136);
+        var nota = "Nota: os estados e o gargalo predominante são classificações indicativas baseadas nos limites configurados e nas leituras disponíveis. A confirmação da causa de uma lentidão depende de investigação técnica complementar.";
+        var notaLinhas = doc.splitTextToSize(nota, larguraUtil);
+        doc.text(notaLinhas, margem, Math.min(y, 276));
+
+        return { doc: doc, host: host, nomeArquivo: nomeArquivo };
+    }).catch(function (erro) {
+        console.error("Erro ao montar relatório PDF:", erro);
+        toast(erro.message || "Não foi possível capturar a dashboard para o relatório.", "erro");
+        return null;
     });
-    y += 2;
-
-    var canvas = el("graficoCruzamento");
-    if (canvas && ultimaTelemetria.leituras.length) {
-        doc.setFontSize(11);
-        doc.text("3. Cruzamento Temporal (Últimas 10 Leituras Exatas)", 14, y); y += 4;
-        doc.addImage(canvas.toDataURL("image/png"), "PNG", 14, y, 180, 62);
-        y += 68;
-    }
-
-    doc.setFontSize(11);
-    doc.text("4. Amostra das Leituras Plotadas", 14, y); y += 5;
-    doc.setFontSize(8.5);
-    var amostra = (ultimaTelemetria.leituras || []).slice(-MAX_LEITURAS_TELA);
-    amostra.forEach(function (l) {
-        if (y > 282) { doc.addPage(); y = 16; }
-        doc.text(
-            formatarHora(l.data_hora) +
-            "  |  CPU: " + fmt(l.cpu_uso_pct, 1, "%") +
-            "  |  RAM: " + fmt(l.ram_uso_pct, 1, "%") +
-            " (Swap: " + fmt(l.swap_uso_pct, 1, "%") + ")" +
-            "  |  Disco ativ.: " + fmt(l.disco_atividade_pct, 1, "%") +
-            " (Uso: " + fmt(l.disco_uso_pct, 1, "%") + ")",
-            14, y
-        );
-        y += 4.5;
-    });
-
-    return { doc: doc, host: host, nomeArquivo: "diagnostico_" + host + ".pdf" };
 }
 
 function gerarRelatorio() {
-    var pdf = montarPdf();
-    if (!pdf) return;
-
-    pdf.doc.save(pdf.nomeArquivo);
-    toast("PDF baixado com sucesso.", "sucesso");
+    var botao = el("btnGerarRelatorio");
+    if (botao) botao.disabled = true;
+    montarPdf().then(function (pdf) {
+        if (!pdf) return;
+        pdf.doc.save(pdf.nomeArquivo);
+        toast("Relatório técnico gerado com sucesso.", "sucesso");
+    }).finally(function () {
+        if (botao) botao.disabled = false;
+    });
 }
 
 function enviarSlack() {
     var botao = el("btnEnviarSlack");
-    var pdf = montarPdf();
-    if (!pdf) return;
+    if (botao) {
+        botao.disabled = true;
+        botao.classList.add("enviando");
+    }
 
-    botao.disabled = true;
-    botao.classList.add("enviando");
+    montarPdf().then(function (pdf) {
+        if (!pdf) return;
 
-    var url = "/diagnostico/relatorio-slack" +
-        "?mensagem=" + encodeURIComponent(montarResumoSlack()) +
-        "&arquivo=" + encodeURIComponent(pdf.nomeArquivo);
+        var url = "/diagnostico/relatorio-slack" +
+            "?mensagem=" + encodeURIComponent(montarResumoSlack()) +
+            "&arquivo=" + encodeURIComponent(pdf.nomeArquivo);
 
-    requisitar(url, {
-        method: "POST",
-        headers: { "Content-Type": "application/pdf" },
-        body: pdf.doc.output("blob")
-    })
-        .then(function (resposta) {
+        return requisitar(url, {
+            method: "POST",
+            headers: { "Content-Type": "application/pdf" },
+            body: pdf.doc.output("blob")
+        }).then(function (resposta) {
             toast(resposta.mensagem || "Relatório enviado ao Slack.", "sucesso");
-        })
-        .catch(function (erro) {
+        }).catch(function (erro) {
             toast(erro.message || "Não foi possível enviar para o Slack.", "erro");
-        })
-        .finally(function () {
+        });
+    }).finally(function () {
+        if (botao) {
             botao.disabled = false;
             botao.classList.remove("enviando");
-        });
+        }
+    });
 }
 
 function limparTela() {
